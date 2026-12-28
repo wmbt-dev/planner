@@ -21,7 +21,9 @@ let package = Package(
         .target(name: "NotificationStore", dependencies: ["PlannerCore"]),
         .target(
             name: "PlannerUI",
-            dependencies: ["PlannerCore", "CalendarStore", "AIClient", "WeatherStore", "MapStore", "NotificationStore"]
+            dependencies: ["PlannerCore", "CalendarStore", "AIClient", "WeatherStore", "MapStore", "NotificationStore"],
+            // A link to the repository's CHANGELOG.md: the "What's New" page reads the one copy there is.
+            resources: [.copy("CHANGELOG.md")]
         ),
         .target(name: "PlannerWidgets", dependencies: ["PlannerCore", "CalendarStore"]),
         .testTarget(name: "PlannerCoreTests", dependencies: ["PlannerCore"]),

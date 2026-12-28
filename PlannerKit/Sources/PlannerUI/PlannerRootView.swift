@@ -95,6 +95,7 @@ public struct PlannerRootView: View {
         #endif
         .task(id: model.reloads) { await model.load() }
         .modifier(SettingsSync(model: model))
+        .modifier(WhatsNewOnUpdate())
         .modifier(WeatherRefresh())
         .modifier(FocusFilterSync(model: model))
         .modifier(WidgetRefresh(model: model))
