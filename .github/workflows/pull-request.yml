@@ -28,8 +28,9 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # cocogitto reads the git user's name even to verify a message.
+          # cocogitto reads the git user even to verify a message.
           git config user.name ci
+          git config user.email ci@users.noreply.github.com
           status=0
           cog verify "$TITLE" || status=1
           for commit in $(git rev-list --no-merges "$BASE..HEAD"); do
