@@ -57,3 +57,32 @@ internal func mentionKeepsTheIdentifier(id: String) {
 internal func detailsHideTheLinesThatOnlyMention(notes: String, shown: String) {
     #expect(ReminderMention.hidingMentions(in: notes) == shown)
 }
+
+@Test(arguments: [(0, String?.none), (1, "1 reminder"), (2, "2 reminders"), (11, "11 reminders")])
+internal func linkedRemindersAreCountedInWords(count: Int, label: String?) {
+    #expect(ReminderMention.label(count: count) == label)
+}
+
+/// The entry of an event carries how many reminders its notes mention; a merged duplicate, the most of its copies.
+@Test
+internal func entryCountsTheRemindersItsNotesMention() throws {
+    let start = Date(timeIntervalSince1970: 1_798_102_800)
+    let day = DateInterval(start: start, duration: 3_600)
+    let calendar = Calendar(identifier: .gregorian)
+    func event(_ id: String, title: String, calendarID: String, notes: String?) -> EventSnapshot {
+        EventSnapshot(id: id, title: title, start: start, end: day.end, calendarID: calendarID, notes: notes)
+    }
+    let events = [
+        event("plain", title: "Lunch", calendarID: "home", notes: "Bring the slides"),
+        event("none", title: "Walk", calendarID: "home", notes: nil),
+        event("copy", title: "Review", calendarID: "home", notes: nil),
+        event("linked", title: "Review", calendarID: "work", notes: "Agenda\n\(milk)\n\(keys)\n\(milk)"),
+    ]
+
+    let entries = dayEntries(events: events, reminders: [], on: day, today: start, calendar: calendar)
+
+    #expect(Dictionary(uniqueKeysWithValues: entries.map { ($0.title, $0.reminderCount) })
+        == ["Lunch": 0, "Walk": 0, "Review": 2])
+    let merged = try #require(entries.first { $0.title == "Review" })
+    #expect(merged.copy(in: "work").reminderCount == 2)
+}

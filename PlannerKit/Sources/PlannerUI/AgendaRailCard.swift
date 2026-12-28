@@ -1,7 +1,8 @@
 import PlannerCore
 import SwiftUI
 
-/// One timed entry on the agenda rail: title, time and place, Join when its call is near.
+/// One timed entry on the agenda rail: title, time and place, Join when its call is near, and in the bottom
+/// right corner how many reminders are linked with it.
 internal struct AgendaRailCard: View {
     private static let spacing = 6.0
     private static let horizontalPadding = 10.0
@@ -34,6 +35,23 @@ internal struct AgendaRailCard: View {
         return Text("\(item.detail) · \(symbol) \(service)")
     }
 
+    /// A column of its own at the trailing edge, so nothing of it can lie over the text or the Join button: the
+    /// calendar dots at the top, the linked reminders at the bottom of the card.
+    private var trailing: some View {
+        VStack(alignment: .trailing, spacing: Self.spacing) {
+            EntryDots(colors: item.dots)
+            if let reminders = ReminderMention.label(count: entry.reminderCount) {
+                Spacer(minLength: 0)
+                Label("\(entry.reminderCount)", systemImage: "checklist")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption)
+                    .foregroundStyle(.primary.opacity(Self.detailOpacity))
+                    .accessibilityLabel("\(reminders) linked")
+                    .help("\(reminders) linked")
+            }
+        }
+    }
+
     internal var body: some View {
         HStack(alignment: .top, spacing: Self.spacing) {
             if entry.kind == .reminder {
@@ -57,7 +75,7 @@ internal struct AgendaRailCard: View {
                     .controlSize(.small)
                 }
             }
-            EntryDots(colors: item.dots)
+            trailing
         }
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)
