@@ -24,6 +24,8 @@ listing yet. Expect rough edges and changes without notice.
 - **Widgets** (iPhone and iPad): Home Screen and Lock Screen.
 - **Optional AI, with your own key:** type an event or reminder in plain words, and get a short summary of the
   day or week. Off until you add a Claude API key.
+- **Updates:** a Mac build made for download outside the App Store updates itself with Sparkle
+  ([docs/updates.md](docs/updates.md)).
 
 ## Platforms
 

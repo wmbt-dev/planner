@@ -6,9 +6,12 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 build/
+dist/
 *.xcresult
 
 # SwiftPM
+# Written only by the build that updates itself (scripts/package.sh); Sparkle is pinned in Package.swift.
+Package.resolved
 .build/
 .swiftpm/
 
