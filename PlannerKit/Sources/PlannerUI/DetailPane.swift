@@ -2,8 +2,8 @@ import PlannerCore
 import SwiftUI
 
 /// Details of the selected entry, each field edited in place: title, Join, the rows of an event or a reminder,
-/// the invitees, then Hide, Mute and Delete. Changes are saved when the pane closes, unless Escape closed it.
-/// Read-only when the calendar does not accept changes.
+/// the reminders its notes mention, the invitees, then Hide, Mute and Delete. Changes are saved when the pane
+/// closes, unless Escape closed it. Read-only when the calendar does not accept changes.
 internal struct DetailPane: View {
     private static let actionSpacing = 14.0
 
@@ -58,6 +58,10 @@ internal struct DetailPane: View {
         } rows: {
             rows
                 .disabled(!isEditable)
+            // Not disabled with the rows: a mention opens its reminder from a read-only event too.
+            ForEach(ReminderMention.ids(in: draft?.notes ?? ""), id: \.self) { id in
+                ReminderMentionRow(id: id, model: model)
+            }
             // Kept by the app, so also for an event of a calendar that takes no changes.
             if place != nil, case .event(let event) = loaded?.draft {
                 TravelPlanRow(entryID: TravelPlan.id(of: target), start: event.start, isAllDay: event.isAllDay)

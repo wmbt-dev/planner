@@ -1,7 +1,8 @@
 import PlannerCore
 import SwiftUI
 
-/// The notes of an entry: formatted until clicked, then their source as plain text.
+/// The notes of an entry: formatted until clicked, then their source as plain text. Formatted, they leave out
+/// the lines that mention a reminder: the details show those as the reminders, see `ReminderMentionRow`.
 ///
 /// The source is written only by typing, so a note that was not edited is saved as it was.
 internal struct NotesField: View {
@@ -26,7 +27,16 @@ internal struct NotesField: View {
                 }
         } else {
             // shortcut: parsed on every body pass, cache it if long notes make the pane lag.
-            FormattedNoteView(note: FormattedNote(text))
+            let shown = ReminderMention.hidingMentions(in: text)
+            Group {
+                if shown.isEmpty {
+                    // Nothing but mentions: still something to click to write notes.
+                    Text("Add Notes")
+                        .foregroundStyle(.tertiary)
+                } else {
+                    FormattedNoteView(note: FormattedNote(shown))
+                }
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
                 .onTapGesture(perform: edit)

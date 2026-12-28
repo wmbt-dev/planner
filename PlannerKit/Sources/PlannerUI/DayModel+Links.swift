@@ -16,6 +16,44 @@ extension DayModel {
         }
     }
 
+    /// The reminder a mention names by `ReminderItem.externalID`, open or completed, read from Reminders;
+    /// `nil` when it is gone.
+    internal func reminder(linkedAs externalID: String) async -> ReminderItem? {
+        guard let store, showsRealData else {
+            return remindersPane.items.first { $0.externalID == externalID }
+        }
+        return await store.reminder(linkedAs: externalID)
+    }
+
+    /// Links the reminder `link` leads to with an event of the days on screen: adds a mention of it to the event's
+    /// notes, see `ReminderMention`, and saves them as the details pane does. An event of a calendar that takes
+    /// no changes is left alone, and an alert says why. False when `link` is no link to a reminder or
+    /// `entryID` no event; fixtures cannot be changed.
+    internal func mention(_ link: URL, inEvent entryID: String) -> Bool {
+        guard showsRealData, case .reminder(let reminderID) = EntryLink(link),
+              let event = shownEntries.first(where: { $0.id == entryID && $0.kind == .event }) else {
+            return false
+        }
+        Task {
+            let details = await details(of: event)
+            guard case .event(var draft) = details.draft else {
+                return
+            }
+            guard details.isEditable else {
+                remindersPane.saveError = "“\(event.title)” is in a calendar that does not accept changes."
+                return
+            }
+            let notes = ReminderMention.adding(reminderID, to: draft.notes)
+            // Mentioned already.
+            guard notes != draft.notes else {
+                return
+            }
+            draft.notes = notes
+            saveOnClose(.event(draft), over: event, isRepeating: details.isRepeating)
+        }
+        return true
+    }
+
     /// Shows the entry `link` names and opens its details: an event on its day, a reminder in the Reminders
     /// view. Nothing happens when the calendar no longer has the entry, or the calendar set on screen leaves it out.
     internal func open(_ link: EntryLink) async {
@@ -30,7 +68,8 @@ extension DayModel {
             show(start)
             // Found among the entries of its day: a merged duplicate is one entry, whichever copy the link names.
             await load()
-            if let entry = entries(on: start).first(where: { $0.stableID == stableID }) {
+            // Not one the calendar set leaves out: selected unseen, it would open when the set changes.
+            if let entry = visible(on: start).first(where: { $0.stableID == stableID }) {
                 edit(entry.id)
             }
 
@@ -44,7 +83,9 @@ extension DayModel {
             }
             remindersPane.isShown = true
             await loadReminders()
-            edit(item.id)
+            if reminderRow(item.id) != nil {
+                edit(item.id)
+            }
         }
     }
 }
