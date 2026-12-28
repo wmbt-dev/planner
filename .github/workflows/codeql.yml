@@ -24,7 +24,8 @@ jobs:
         with:
           languages: swift
           build-mode: manual
-      - run: >
-          xcodebuild build -project Planner/Planner.xcodeproj -scheme Planner
-          -destination platform=macOS CODE_SIGNING_ALLOWED=NO
+      # The package holds all the code; the app targets only host it. Without the manifest sandbox, because
+      # CodeQL's tracer cannot start the system's sandbox-exec on this runner ("Bad CPU type in executable").
+      - run: swift build --disable-sandbox
+        working-directory: PlannerKit
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
