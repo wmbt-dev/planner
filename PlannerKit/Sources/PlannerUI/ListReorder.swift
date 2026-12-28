@@ -28,6 +28,9 @@ internal struct ListReorder: ViewModifier {
                     Button("Copy All Reminders as Markdown", systemImage: "doc.on.doc.fill") {
                         copy(listID, includingCompleted: true)
                     }
+                    Button("Copy All Reminders with Details as Markdown", systemImage: "doc.plaintext") {
+                        copy(listID, includingCompleted: true, withDetails: true)
+                    }
                     if model.calendars.contains(where: { $0.id == listID && $0.allowsModifications }) {
                         Divider()
                         Button("Edit List", systemImage: "pencil") {
@@ -45,9 +48,14 @@ internal struct ListReorder: ViewModifier {
         }
     }
 
-    private func copy(_ listID: String, includingCompleted: Bool) {
+    private func copy(_ listID: String, includingCompleted: Bool, withDetails: Bool = false) {
         Task {
-            let text = await model.markdown(ofList: listID, includingCompleted: includingCompleted, sort: sort)
+            let text = await model.markdown(
+                ofList: listID,
+                includingCompleted: includingCompleted,
+                withDetails: withDetails,
+                sort: sort
+            )
             if let text {
                 CopyEntryButtons.copy(text)
             }
