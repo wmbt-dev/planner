@@ -22,13 +22,13 @@ internal struct ListReorder: ViewModifier {
                     return true
                 }
                 .contextMenu {
-                    Button("Copy Open Reminders as Markdown", systemImage: "doc.on.doc") {
+                    Button("Copy Open Reminders", systemImage: "doc.on.doc") {
                         copy(listID, includingCompleted: false)
                     }
-                    Button("Copy All Reminders as Markdown", systemImage: "doc.on.doc.fill") {
+                    Button("Copy All Reminders", systemImage: "doc.on.doc.fill") {
                         copy(listID, includingCompleted: true)
                     }
-                    Button("Copy All Reminders with Details as Markdown", systemImage: "doc.plaintext") {
+                    Button("Copy All Reminders with Details", systemImage: "doc.plaintext") {
                         copy(listID, includingCompleted: true, withDetails: true)
                     }
                     if model.calendars.contains(where: { $0.id == listID && $0.allowsModifications }) {
