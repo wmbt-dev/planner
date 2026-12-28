@@ -26,8 +26,9 @@ extension DayModel {
     }
 
     /// Links the reminder `link` leads to with an event of the days on screen: adds a mention of it to the event's
-    /// notes, see `ReminderMention`, and saves them as the details pane does. An event of a calendar that takes
-    /// no changes is left alone, and an alert says why. False when `link` is no link to a reminder or
+    /// notes, see `ReminderMention`, and saves them as the details pane does; the reminder's notes get the link
+    /// to the event, so the link leads both ways. An event of a calendar that takes no changes is left alone,
+    /// and so is the reminder, and an alert says why. False when `link` is no link to a reminder or
     /// `entryID` no event; fixtures cannot be changed.
     internal func mention(_ link: URL, inEvent entryID: String) -> Bool {
         guard showsRealData, case .reminder(let reminderID) = EntryLink(link),
@@ -43,6 +44,7 @@ extension DayModel {
                 remindersPane.saveError = "“\(event.title)” is in a calendar that does not accept changes."
                 return
             }
+            await mention(event, inReminder: reminderID)
             let notes = ReminderMention.adding(reminderID, to: draft.notes)
             // Mentioned already.
             guard notes != draft.notes else {
@@ -52,6 +54,31 @@ extension DayModel {
             saveOnClose(.event(draft), over: event, isRepeating: details.isRepeating)
         }
         return true
+    }
+
+    /// Adds the link to `event` to the notes of the reminder a mention names, once, and saves them. Skipped
+    /// for an event its account has given no identifier yet, a reminder that is gone, and a list that takes no
+    /// changes: the event still mentions the reminder.
+    private func mention(_ event: TimelineEntry, inReminder externalID: String) async {
+        guard let store, let link = event.stableID.map(EntryLink.event),
+              let item = await store.reminder(linkedAs: externalID) else {
+            return
+        }
+        let entry = TimelineEntry(id: item.id, title: item.title, kind: .reminder, calendarIDs: [item.calendarID])
+        let details = await details(of: entry)
+        guard details.isEditable, case .reminder(var draft) = details.draft else {
+            return
+        }
+        let notes = link.added(to: draft.notes)
+        guard notes != draft.notes else {
+            return
+        }
+        draft.notes = notes
+        do {
+            try await store.save(draft, over: entry)
+        } catch {
+            remindersPane.saveError = error.localizedDescription
+        }
     }
 
     /// Shows the entry `link` names and opens its details: an event on its day, a reminder in the Reminders

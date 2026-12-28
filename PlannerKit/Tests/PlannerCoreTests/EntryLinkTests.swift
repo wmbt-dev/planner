@@ -74,3 +74,19 @@ internal func stableIDOfASnapshotSplits() throws {
     #expect(occurrence.externalID == "abc@google.com")
     #expect(occurrence.moment == planned)
 }
+
+/// The link goes on a line of its own at the end of the notes, which stay; notes that hold it already, written by
+/// either app, are left as they are.
+@Test(arguments: [
+    ("", "planner://event?id=abc"),
+    ("Buy oat milk", "Buy oat milk\nplanner://event?id=abc"),
+    ("Buy oat milk\n", "Buy oat milk\nplanner://event?id=abc"),
+    ("Buy oat milk\nplanner://event?id=abc", "Buy oat milk\nplanner://event?id=abc"),
+    ("planner-dev://event?id=abc\nBuy oat milk", "planner-dev://event?id=abc\nBuy oat milk"),
+    // Another event, and a reminder of the same id, are other links.
+    ("planner://event?id=abcd", "planner://event?id=abcd\nplanner://event?id=abc"),
+    ("planner://reminder?id=abc", "planner://reminder?id=abc\nplanner://event?id=abc"),
+])
+internal func linkIsAddedToNotesOnce(notes: String, expected: String) {
+    #expect(EntryLink.event("abc").added(to: notes) == expected)
+}

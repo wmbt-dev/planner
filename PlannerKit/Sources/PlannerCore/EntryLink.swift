@@ -60,4 +60,15 @@ public enum EntryLink: Sendable, Hashable {
         }
         return (String(stableID[..<split]), Date(timeIntervalSince1970: seconds))
     }
+
+    /// `notes` with the link on a line of its own at the end; as they are when they hold the link already, in
+    /// either app's scheme.
+    public func added(to notes: String) -> String {
+        let isThere = notes.split(whereSeparator: \.isWhitespace)
+            .contains { word in URL(string: String(word)).flatMap { Self($0) } == self }
+        guard !isThere, let line = url?.absoluteString else {
+            return notes
+        }
+        return notes.isEmpty || notes.hasSuffix("\n") ? notes + line : notes + "\n" + line
+    }
 }
