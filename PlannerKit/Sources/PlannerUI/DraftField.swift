@@ -54,6 +54,12 @@ internal struct DraftField: NSViewRepresentable {
     internal let isEnabled: Bool
     internal let onKey: (Key) -> Void
 
+    /// AppKit does not tell a text view that leaves the window under the pointer that the pointer has left it,
+    /// and nothing else in the window sets the pointer: the I-beam would stay over the whole window.
+    internal static func dismantleNSView(_: NSTextField, coordinator _: Coordinator) {
+        NSCursor.arrow.set()
+    }
+
     internal func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
     }
