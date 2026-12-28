@@ -9,7 +9,7 @@ Native daily planner for macOS, iPhone and iPad, built on the system calendar ac
 - `PlannerKit/`: local Swift package, where all real code goes.
   - `PlannerCore`: pure logic and value types. Foundation only. Table-tested with Swift Testing.
   - `CalendarStore`: the only code that imports EventKit. One actor around `EKEventStore`; only Sendable snapshots leave it.
-  - `AIClient`: the only code that talks to a language model (the Claude API over `URLSession`) and the Keychain entry for the user's key. Depends on nothing; `PlannerCore` builds the prompt and reads the answer.
+  - `AIClient`: the only code that talks to a language model (Claude, OpenAI, OpenRouter and Gemini over `URLSession`, Apple Intelligence through Foundation Models) and the Keychain entries for the user's keys. Depends on nothing; `PlannerCore` builds the prompt and reads the answer.
   - `WeatherStore`: the only code that imports WeatherKit and CoreLocation. One actor; only Sendable `DayForecast` values leave it.
   - `MapStore`: the only code that searches the map and asks for directions (MapKit). One actor; only Sendable `MapPlace` values and travel times leave it. The device's location comes from `WeatherStore`.
   - `NotificationStore`: the only code that imports UserNotifications. Schedules what `PlannerCore` planned and reports taps; it never reads the calendar.
