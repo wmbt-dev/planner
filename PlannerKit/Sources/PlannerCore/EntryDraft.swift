@@ -40,6 +40,17 @@ public enum EntryDraft: Sendable, Hashable {
         }
     }
 
+    /// The notes as typed.
+    public var notes: String {
+        switch self {
+        case .event(let event):
+            event.notes
+
+        case .reminder(let reminder):
+            reminder.notes
+        }
+    }
+
     /// Whether the draft can be saved.
     public var isValid: Bool {
         switch self {

@@ -39,6 +39,8 @@ public struct TimelineEntry: Sendable, Hashable, Identifiable {
     public var isRepeating = false
     /// Planner's own notifications for it are off, see `Mutes`.
     public var isMuted = false
+    /// The reminders the notes of the event mention, by `ReminderItem.externalID`, see `ReminderMention`.
+    public var linkedReminders: [String] = []
 
     public init(
         id: String,
@@ -98,6 +100,7 @@ public struct TimelineEntry: Sendable, Hashable, Identifiable {
         copy.stableID = stableID
         copy.isRepeating = isRepeating
         copy.isMuted = isMuted
+        copy.linkedReminders = linkedReminders
         return copy
     }
 }

@@ -2,7 +2,7 @@ import PlannerCore
 import SwiftUI
 
 /// One reminder in the Reminders view, on no card: checkbox in the list's colour, title, due date and priority.
-/// A click shows its details in a popover, a double click in the panel.
+/// A click shows its details in a popover, a double click in the panel; dragged onto an event, it is linked to it.
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
     private static let horizontalPadding = 8.0
@@ -55,6 +55,7 @@ internal struct ReminderRowView: View {
             Color.primary.opacity(isSelected ? Self.selectedOpacity : 0),
             in: .rect(cornerRadius: Self.cornerRadius)
         )
+        .modifier(ReminderLinkDrag(item: row.item))
         .contextMenu {
             Button("Edit", systemImage: "pencil") { model.edit(entry.id) }
             CopyEntryButtons(entry: entry, model: model)

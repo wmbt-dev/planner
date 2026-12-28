@@ -5,6 +5,8 @@ import SwiftUI
 internal struct EventFields: View {
     @Binding internal var draft: EventDraft
     internal let model: DayModel
+    /// Whether the host lists the mentioned reminders itself, see `NotesField`.
+    internal var hidesMentions = false
 
     @AppStorage(ExtraTimeZone.defaultsKey)
     private var storedZones = Data()
@@ -68,6 +70,6 @@ internal struct EventFields: View {
         TextField("URL", text: $draft.link, prompt: Text("Add URL"))
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
-        NotesField(text: $draft.notes)
+        NotesField(text: $draft.notes, hidesMentions: hidesMentions)
     }
 }

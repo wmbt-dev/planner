@@ -11,6 +11,9 @@ public struct ReminderItem: Sendable, Hashable, Identifiable {
     public var isCompleted: Bool
     /// When it was added to Reminders, if that is known.
     public let created: Date?
+    /// What a link names the reminder by: the account's identifier, the same on every device of the account.
+    /// The `id` where the account gave none.
+    public let externalID: String
 
     public init(
         id: String,
@@ -19,7 +22,8 @@ public struct ReminderItem: Sendable, Hashable, Identifiable {
         due: DateComponents? = nil,
         priority: ReminderPriority? = nil,
         isCompleted: Bool = false,
-        created: Date? = nil
+        created: Date? = nil,
+        externalID: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -28,6 +32,7 @@ public struct ReminderItem: Sendable, Hashable, Identifiable {
         self.priority = priority
         self.isCompleted = isCompleted
         self.created = created
+        self.externalID = externalID ?? id
     }
 
     /// The id of the reminder behind a timeline entry, whose own id adds "@" and the due date.
