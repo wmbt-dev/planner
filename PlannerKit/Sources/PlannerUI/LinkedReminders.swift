@@ -35,7 +35,7 @@ internal struct LinkedReminders: View {
     }
 
     internal var body: some View {
-        let missing = ids.count - sections.flatMap(\.rows).count { ids.contains($0.item.externalID) }
+        let missing = ReminderMention.missing(ids, from: sections)
         VStack(alignment: .leading, spacing: 0) {
             header
             ScrollView {

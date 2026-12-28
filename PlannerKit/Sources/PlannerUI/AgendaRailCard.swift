@@ -46,6 +46,8 @@ internal struct AgendaRailCard: View {
                 Button("\(entry.linkedReminders.count)", systemImage: "checklist") {
                     model.remindersPane.linked = (entry.title, entry.linkedReminders)
                     model.remindersPane.isShown = true
+                    // Details that are open would lie over the panel.
+                    model.selectedEntryID = nil
                 }
                 .buttonStyle(.plain)
                 .labelStyle(.titleAndIcon)

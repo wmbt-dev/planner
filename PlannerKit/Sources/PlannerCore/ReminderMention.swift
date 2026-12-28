@@ -12,22 +12,27 @@ public enum ReminderMention {
         count > 0 ? "\(count) \(count == 1 ? "reminder" : "reminders")" : nil
     }
 
-    /// The identifiers of the reminders `notes` mention, see `ReminderItem.externalID`: in order, each once.
-    /// Anywhere in the text, not only on a line of its own: an account that keeps notes as HTML wraps the line
-    /// in tags, or turns it into an anchor that names the link twice.
+    /// The identifiers of the reminders `notes` mention, see `ReminderItem.externalID`: in order, each once,
+    /// wherever in the text the link is, see `EntryLink.links`.
     public static func ids(in notes: String) -> [String] {
         // Read for every event of every day on screen, and nearly all notes mention nothing.
-        guard notes.contains(marker) else {
+        guard notes.localizedCaseInsensitiveContains(marker) else {
             return []
         }
         var seen: Set<String> = []
-        return notes.matches(of: link()).compactMap { match in
-            guard let url = URL(string: String(match.output)), case .reminder(let id) = EntryLink(url),
-                  seen.insert(id).inserted else {
+        return EntryLink.links(in: notes).compactMap { link in
+            guard case .reminder(let id) = link, seen.insert(id).inserted else {
                 return nil
             }
             return id
         }
+    }
+
+    /// How many of the reminders `ids` name are not among the rows of `sections`: completed ones while they
+    /// are not shown, deleted ones, and those of a list that is left out.
+    public static func missing(_ ids: [String], from sections: [ReminderSection]) -> Int {
+        let shown = Set(sections.flatMap(\.rows).map(\.item.externalID))
+        return ids.count { !shown.contains($0) }
     }
 
     /// `notes` with a line at the end that mentions the reminder `id`; as they are when they mention it already.
@@ -43,17 +48,15 @@ public enum ReminderMention {
     /// shortcut: a mention inside HTML or running text stays as its URL, hide it there if accounts rewrite the line.
     public static func hidingMentions(in notes: String) -> String {
         var shown = notes.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { $0.trimmingCharacters(in: .whitespaces).wholeMatch(of: link()) == nil }
+            .filter { line in
+                let word = line.trimmingCharacters(in: .whitespaces)
+                return word.wholeMatch(of: EntryLink.pattern()) == nil || ids(in: word).isEmpty
+            }
             .joined(separator: "\n")
         // The blank line that set the mentions apart goes with them.
         while shown.last?.isWhitespace == true {
             shown.removeLast()
         }
         return shown
-    }
-
-    /// A link to a reminder in either app's scheme. Made on every call: a regular expression is not Sendable.
-    private static func link() -> Regex<Substring> {
-        #/planner(?:-dev)?://reminder\?id=[^\s<>"']+/#
     }
 }

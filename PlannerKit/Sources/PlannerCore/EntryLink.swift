@@ -61,12 +61,22 @@ public enum EntryLink: Sendable, Hashable {
         return (String(stableID[..<split]), Date(timeIntervalSince1970: seconds))
     }
 
+    /// The text of a link to an entry in either app's scheme, written in any case. Made on every call: a regular
+    /// expression is not Sendable.
+    internal static func pattern() -> Regex<Substring> {
+        #/planner(?:-dev)?://(?:event|reminder)\?id=[^\s<>"']+/#.ignoresCase()
+    }
+
+    /// The links to entries in `text`, in order. Anywhere in it, not only on a line of their own: an account
+    /// that keeps notes as HTML wraps the line in tags, or turns it into an anchor that names the link twice.
+    public static func links(in text: String) -> [Self] {
+        text.matches(of: pattern()).compactMap { match in URL(string: String(match.output)).flatMap { Self($0) } }
+    }
+
     /// `notes` with the link on a line of its own at the end; as they are when they hold the link already, in
     /// either app's scheme.
     public func added(to notes: String) -> String {
-        let isThere = notes.split(whereSeparator: \.isWhitespace)
-            .contains { word in URL(string: String(word)).flatMap { Self($0) } == self }
-        guard !isThere, let line = url?.absoluteString else {
+        guard !Self.links(in: notes).contains(self), let line = url?.absoluteString else {
             return notes
         }
         return notes.isEmpty || notes.hasSuffix("\n") ? notes + line : notes + "\n" + line

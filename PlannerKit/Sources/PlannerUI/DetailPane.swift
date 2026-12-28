@@ -171,10 +171,14 @@ internal struct DetailPane: View {
     @ViewBuilder private var rows: some View {
         switch draft {
         case .event(let event):
-            EventFields(draft: Binding { event } set: { draft = .event($0) }, model: model)
+            EventFields(draft: Binding { event } set: { draft = .event($0) }, model: model, hidesMentions: true)
 
         case .reminder(let reminder):
-            ReminderFields(draft: Binding { reminder } set: { draft = .reminder($0) }, model: model)
+            ReminderFields(
+                draft: Binding { reminder } set: { draft = .reminder($0) },
+                model: model,
+                hidesMentions: true
+            )
 
         case nil:
             ProgressView()

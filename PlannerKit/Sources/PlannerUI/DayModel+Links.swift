@@ -44,14 +44,13 @@ extension DayModel {
                 remindersPane.saveError = "“\(event.title)” is in a calendar that does not accept changes."
                 return
             }
-            await mention(event, inReminder: reminderID)
             let notes = ReminderMention.adding(reminderID, to: draft.notes)
-            // Mentioned already.
-            guard notes != draft.notes else {
-                return
+            // Saved straight after the read, before the reminder is: a second drop meanwhile reads these notes.
+            if notes != draft.notes {
+                draft.notes = notes
+                saveOnClose(.event(draft), over: event, isRepeating: details.isRepeating)
             }
-            draft.notes = notes
-            saveOnClose(.event(draft), over: event, isRepeating: details.isRepeating)
+            await mention(event, inReminder: reminderID)
         }
         return true
     }
@@ -93,10 +92,12 @@ extension DayModel {
                 return
             }
             show(start)
-            // Found among the entries of its day: a merged duplicate is one entry, whichever copy the link names.
+            // Found among the entries of its day: the copies of one invitation share the id and are one entry.
             await load()
             // Not one the calendar set leaves out: selected unseen, it would open when the set changes.
             if let entry = visible(on: start).first(where: { $0.stableID == stableID }) {
+                // In compact width the Reminders view covers the day.
+                remindersPane.isShown = false
                 edit(entry.id)
             }
 

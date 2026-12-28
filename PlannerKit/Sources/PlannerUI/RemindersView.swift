@@ -31,8 +31,6 @@ internal struct RemindersView: View {
             }
         }
         .task(id: model.reloads) { await model.loadReminders() }
-        // A panel opened again shows every reminder.
-        .onDisappear { model.remindersPane.linked = nil }
     }
 
     private func tiled(_ sections: [ReminderSection]) -> some View {

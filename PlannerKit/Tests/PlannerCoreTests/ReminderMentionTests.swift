@@ -12,6 +12,8 @@ private let keys = "planner://reminder?id=keys"
     ("Bring the slides\n\(milk)\n\(keys)", ["milk", "keys"]),
     // Once, however often the notes name it.
     ("\(milk)\n\(keys)\n\(milk)", ["milk", "keys"]),
+    // The scheme in any case, as `EntryLink` reads it.
+    ("PLANNER://reminder?id=milk\nPlanner-Dev://reminder?id=keys", ["milk", "keys"]),
     // What Planner Dev wrote is the same reminder.
     ("planner-dev://reminder?id=milk\n\(milk)", ["milk"]),
     // As Google and Exchange keep notes.
@@ -50,6 +52,9 @@ internal func mentionKeepsTheIdentifier(id: String) {
     ("Bring the slides\n\n\(milk)\n\(keys)", "Bring the slides"),
     ("\(milk)\nBring the slides\n  \(keys)  \nAsk about the budget", "Bring the slides\nAsk about the budget"),
     (milk, ""),
+    ("Bring the slides\nPLANNER://reminder?id=milk", "Bring the slides"),
+    // The link to an event is no mention.
+    ("planner://event?id=milk", "planner://event?id=milk"),
     // Only a line that is nothing but the mention goes.
     ("See \(milk) first", "See \(milk) first"),
     ("  indented stays", "  indented stays"),
@@ -63,7 +68,7 @@ internal func linkedRemindersAreCountedInWords(count: Int, label: String?) {
     #expect(ReminderMention.label(count: count) == label)
 }
 
-/// The entry of an event carries the reminders its notes mention; a merged duplicate, the most of its copies.
+/// The entry of an event carries the reminders its notes mention; a merged duplicate, those of every copy, each once.
 @Test
 internal func entryCountsTheRemindersItsNotesMention() throws {
     let start = Date(timeIntervalSince1970: 1_798_102_800)
@@ -75,14 +80,35 @@ internal func entryCountsTheRemindersItsNotesMention() throws {
     let events = [
         event("plain", title: "Lunch", calendarID: "home", notes: "Bring the slides"),
         event("none", title: "Walk", calendarID: "home", notes: nil),
-        event("copy", title: "Review", calendarID: "home", notes: nil),
+        event("copy", title: "Review", calendarID: "home", notes: "\(keys)\nplanner://reminder?id=bread"),
         event("linked", title: "Review", calendarID: "work", notes: "Agenda\n\(milk)\n\(keys)\n\(milk)"),
     ]
 
     let entries = dayEntries(events: events, reminders: [], on: day, today: start, calendar: calendar)
 
     #expect(Dictionary(uniqueKeysWithValues: entries.map { ($0.title, $0.linkedReminders.count) })
-        == ["Lunch": 0, "Walk": 0, "Review": 2])
+        == ["Lunch": 0, "Walk": 0, "Review": 3])
     let merged = try #require(entries.first { $0.title == "Review" })
-    #expect(merged.copy(in: "work").linkedReminders == ReminderMention.ids(in: "\(milk)\n\(keys)"))
+    #expect(Set(merged.copy(in: "work").linkedReminders) == ["milk", "keys", "bread"])
+}
+
+/// A mentioned reminder the Reminders view does not list is missing, however many rows share an identifier.
+@Test(arguments: [
+    (["a", "b"], 1),
+    (["a"], 0),
+    (["b", "c"], 2),
+    ([], 0),
+])
+internal func mentionedRemindersNotListedAreCounted(ids: [String], missing: Int) {
+    let list = CalendarInfo(id: "inbox", name: "Inbox", colorHex: 0, isReminderList: true)
+    let items = ["first", "second"].map { ReminderItem(id: $0, title: $0, calendarID: "inbox", externalID: "a") }
+    let sections = reminderSections(
+        items,
+        lists: [list],
+        showsCompleted: false,
+        today: .now,
+        calendar: Calendar(identifier: .gregorian)
+    )
+
+    #expect(ReminderMention.missing(ids, from: sections) == missing)
 }

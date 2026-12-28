@@ -4,7 +4,14 @@ import PlannerCore
 /// State of the Reminders view, kept by `DayModel`.
 internal struct RemindersPane {
     /// Whether the main pane shows the Reminders view in place of the view mode.
-    internal var isShown = false
+    internal var isShown = false {
+        didSet {
+            // A panel opened again shows every reminder.
+            if !isShown {
+                linked = nil
+            }
+        }
+    }
     /// The page the tiles layout shows; `nil`, or a list that is gone, means the first.
     internal var tileScope: ReminderScope?
     /// The page the pages layout shows; `nil` is its index.

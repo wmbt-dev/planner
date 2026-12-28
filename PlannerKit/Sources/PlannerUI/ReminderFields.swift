@@ -5,6 +5,8 @@ import SwiftUI
 internal struct ReminderFields: View {
     @Binding internal var draft: ReminderDraft
     internal let model: DayModel
+    /// Whether the host lists the mentioned reminders itself, see `NotesField`.
+    internal var hidesMentions = false
 
     private var hasDay: Binding<Bool> {
         Binding { draft.dueDay != nil } set: { draft.dueDay = $0 ? model.day : nil }
@@ -40,6 +42,6 @@ internal struct ReminderFields: View {
         TextField("URL", text: $draft.link, prompt: Text("Add URL"))
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
-        NotesField(text: $draft.notes)
+        NotesField(text: $draft.notes, hidesMentions: hidesMentions)
     }
 }

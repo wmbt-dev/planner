@@ -83,6 +83,9 @@ internal func stableIDOfASnapshotSplits() throws {
     ("Buy oat milk\n", "Buy oat milk\nplanner://event?id=abc"),
     ("Buy oat milk\nplanner://event?id=abc", "Buy oat milk\nplanner://event?id=abc"),
     ("planner-dev://event?id=abc\nBuy oat milk", "planner-dev://event?id=abc\nBuy oat milk"),
+    // Inside the markup of an account that keeps notes as HTML, and in any case.
+    ("<a href=\"planner://event?id=abc\">Open</a>", "<a href=\"planner://event?id=abc\">Open</a>"),
+    ("PLANNER://event?id=abc", "PLANNER://event?id=abc"),
     // Another event, and a reminder of the same id, are other links.
     ("planner://event?id=abcd", "planner://event?id=abcd\nplanner://event?id=abc"),
     ("planner://reminder?id=abc", "planner://reminder?id=abc\nplanner://event?id=abc"),
