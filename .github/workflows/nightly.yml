@@ -1,0 +1,30 @@
+name: Nightly
+
+# Xcode Cloud builds Planner Dev when a tag that begins with `nightly-` appears (docs/testflight.md). This tags
+# `main` once a night, unless its last commit already has such a tag, so a night without new commits starts
+# no build.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    # A fork has no Xcode Cloud behind it: no nightly tags there.
+    if: github.repository == 'wmbt-dev/planner'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - run: |
+          if git ls-remote --tags origin 'nightly-*' | grep -q "^$(git rev-parse HEAD)"; then
+            echo "main has not moved since the last nightly tag."
+            exit 0
+          fi
+          tag="nightly-$(date -u +%Y%m%d-%H%M)"
+          git tag "$tag"
+          git push origin "$tag"

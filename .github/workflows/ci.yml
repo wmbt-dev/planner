@@ -1,0 +1,52 @@
+name: CI
+
+# What CLAUDE.md asks of a pull request: lint, package tests, and both apps compile.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with the Xcode the project is built with (docs/testflight.md).
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    # Keep this tag in step with .tool-versions.
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: swiftlint lint --strict
+
+  test:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: swift test
+        working-directory: PlannerKit
+
+  build:
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            destination: platform=macOS
+          - name: iOS
+            destination: generic/platform=iOS
+    name: build (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Signing off: this proves the code compiles, nothing more.
+      - run: >
+          xcodebuild build -project Planner/Planner.xcodeproj -scheme Planner
+          -destination "${{ matrix.destination }}" CODE_SIGNING_ALLOWED=NO

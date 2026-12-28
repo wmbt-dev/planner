@@ -1,0 +1,13 @@
+// Planner Dev: the testing version, installed beside Planner. For the Debug and ReleaseDev configurations of
+// the Planner target; see docs/testflight.md.
+PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner.dev
+// The Mac shows the file name of the app, so the archive must not be a second Planner.app.
+PRODUCT_NAME = Planner Dev
+// Debug keeps the name that the Test Host setting of PlannerTests spells out.
+PRODUCT_NAME[config=Debug] = Planner
+// The module keeps its name, so the code and the tests import the same thing in both versions.
+PRODUCT_MODULE_NAME = Planner
+INFOPLIST_KEY_CFBundleDisplayName = Planner Dev
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev
+// The same entitlements with the App Group of Planner Dev; keep the two files equal otherwise.
+CODE_SIGN_ENTITLEMENTS = Planner/PlannerDev.entitlements

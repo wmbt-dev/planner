@@ -1,0 +1,4 @@
+// The widgets of Planner. For the Release configuration of the PlannerWidgetsExtension target.
+PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner.Widgets
+INFOPLIST_KEY_CFBundleDisplayName = Planner
+CODE_SIGN_ENTITLEMENTS = PlannerWidgetsExtension.entitlements

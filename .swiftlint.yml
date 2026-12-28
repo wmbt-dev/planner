@@ -1,0 +1,70 @@
+# Strictest practical setup: every rule is on, and any violation fails the run.
+# A rule is disabled only when it contradicts another enabled rule or a Swift/SwiftUI
+# convention, and each one says why.
+strict: true
+
+included:
+  - PlannerKit/Sources
+  - PlannerKit/Tests
+  - Planner
+
+opt_in_rules:
+  - all
+
+disabled_rules:
+  # Allman-style braces; contradicts opening_brace, which stays on.
+  - contrasted_opening_brace
+  # Demands a type on every declaration; contradicts redundant_type_annotation.
+  - explicit_type_interface
+  # Demands a "k" prefix on top-level constants; contradicts the Swift API Design Guidelines.
+  - prefixed_toplevel_constant
+
+trailing_comma:
+  mandatory_comma: true
+
+custom_rules:
+  # Structure rules: keep the layering described in CLAUDE.md.
+  core_is_foundation_only:
+    name: "PlannerCore is Foundation-only"
+    included: ".*/PlannerKit/Sources/PlannerCore/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+(?!Foundation\\b)\\w+"
+    message: "PlannerCore holds pure logic and may import only Foundation."
+    severity: error
+  eventkit_only_in_calendar_store:
+    name: "EventKit stays in CalendarStore"
+    excluded: ".*/PlannerKit/Sources/CalendarStore/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+EventKit(?:UI)?\\b"
+    message: "Only CalendarStore may import EventKit. Everything else works with EventSnapshot values."
+    severity: error
+  weather_only_in_weather_store:
+    name: "WeatherKit and CoreLocation stay in WeatherStore"
+    excluded: ".*/PlannerKit/Sources/WeatherStore/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+(?:WeatherKit|CoreLocation)\\b"
+    message: "Only WeatherStore may import WeatherKit and CoreLocation. Everything else works with DayForecast values."
+    severity: error
+  mapkit_only_in_map_store:
+    name: "MapKit stays in MapStore"
+    # WeatherStore names the forecast's town with it; EventMap.swift is the one view that draws SwiftUI's Map.
+    excluded:
+      - ".*/PlannerKit/Sources/(?:MapStore|WeatherStore)/.*\\.swift"
+      - ".*/PlannerKit/Sources/PlannerUI/EventMap\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+MapKit\\b"
+    message: "Only MapStore searches the map and asks for directions. Everything else works with MapPlace values."
+  notifications_only_in_notification_store:
+    name: "UserNotifications stays in NotificationStore"
+    excluded: ".*/PlannerKit/Sources/NotificationStore/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+UserNotifications(?:UI)?\\b"
+    message: "Only NotificationStore may import UserNotifications. PlannerCore decides what is scheduled."
+    severity: error
+  no_ui_below_planner_ui:
+    name: "No UI frameworks below PlannerUI"
+    included: ".*/PlannerKit/Sources/(?:PlannerCore|CalendarStore|WeatherStore|MapStore|NotificationStore)/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+(?:SwiftUI|UIKit|AppKit)\\b"
+    message: "UI frameworks belong in PlannerUI or the app shell."
+    severity: error
+  app_shell_stays_thin:
+    name: "App shell stays thin"
+    included: ".*/Planner/Planner/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+(?:SwiftData|CloudKit|PlannerCore|CalendarStore|WeatherStore|MapStore)\\b"
+    message: "The app target only hosts views from PlannerUI. Put persistence, sync and logic in PlannerKit."
+    severity: error

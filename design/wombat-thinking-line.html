@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><title>Thinking wombat: line style</title>
+<style>
+:root{--s:22px;--w:5}
+body{margin:0;padding:24px;background:#e9e9ee;color:#1d1d1f;font:14px -apple-system,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){body{background:#000;color:#f5f5f7}}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:0 0 2px}
+p{margin:0 0 12px;opacity:.7;max-width:900px}
+.bar{display:flex;gap:20px;align-items:center;margin:0 0 20px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(600px,1fr));gap:22px}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:14px;overflow:hidden}
+.pane{padding:14px;background:var(--card);color:var(--fg)}
+.light{--bg:#fff;--fg:#1d1d1f;--mut:rgba(60,60,67,.6);--ink:#3c3c43;--card:#f5f5f7;--line:#e2e2e6}
+.dark{--bg:#1c1c1e;--fg:#f5f5f7;--mut:rgba(235,235,245,.6);--ink:#ebebf5;--card:#2c2c2e;--line:#3a3a3c}
+.bigs{display:flex;gap:16px;margin-bottom:12px}
+figure{margin:0;text-align:center;font-size:11px;color:var(--mut)}
+figure svg{display:block;width:96px;height:96px;margin-bottom:4px}
+.field{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:8px;font-weight:700;font-size:15px}
+.field span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field svg{width:var(--s);height:var(--s);flex:none}
+.field i{font:400 11px -apple-system,system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+svg.w{color:var(--ink);opacity:.6;overflow:visible}
+body.left svg.w{transform:scaleX(-1)}
+.s{fill:none;stroke:currentColor;stroke-width:var(--w);stroke-linecap:round;stroke-linejoin:round}
+.t{stroke-width:calc(var(--w)*.75)}
+/* the line question mark is not mirrored with the animal; 102 is its middle */
+body.left .q{transform-origin:102px 0;transform:scaleX(-1)}
+</style>
+<h1>Thinking wombat in the line style (issue #73)</h1>
+<p>Every case of <code>WombatThought</code>, the pixel drawing the app has now beside a proposed line drawing, in light and dark, enlarged and at the size it has in the editor's title field. The line animal is the standing wombat of the asset catalog (<code>WombatLinePuzzled</code> without its ground line), cropped closer so it is as large as the pixel one. Both styles run on the app's 0.12 s beat and the same <code>order</code> of frames, so in Swift the line style would be one more drawing for each frame.</p>
+<div class="bar">
+<label>Size <input id="s" type="range" min="16" max="32" value="22"> <span id="sv">22</span> pt</label>
+<label>Line weight <input id="w" type="range" min="4" max="8" step="0.5" value="5"> <span id="wv">5</span> of 120 (the asset has 5, the app icon 6)</label>
+<label><input id="l" type="checkbox" checked> Looks left (the app's default)</label>
+<label><input id="p" type="checkbox"> Pause</label>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+var P={"bare":"...............\n...............\n...............\n...............\n...............","dot1":"...............\n...............\n...............\n..........#....\n...............","dot2":"...............\n...............\n...............\n..........#.#..\n...............","dot3":"...............\n...............\n...............\n..........#.#.#\n...............","ask1":"...............\n...............\n...............\n...............\n.............#.","ask2":"...............\n...............\n.............#.\n...............\n.............#.","ask3":"...............\n..............#\n.............#.\n...............\n.............#.","ask4":"............##.\n..............#\n.............#.\n...............\n.............#.","sparkBig":"...............\n.............#.\n............###\n.............#.\n...............","sparkSmall":"...........#...\n...............\n.............#.\n...............\n...............","earUp":"...............\n...............\n...............\n...............\n..........#....","usual":"...######.#....\n.###########...\n#############..\n##########.###.\n##############.\n#############..\n.############..\n.###....###....\n.###....###....\n...............","eyeBack":"...######.#....\n.###########...\n#############..\n#########.####.\n##############.\n#############..\n.############..\n.###....###....\n.###....###....\n...............","eyeAhead":"...######.#....\n.###########...\n#############..\n###########.##.\n##############.\n#############..\n.############..\n.###....###....\n.###....###....\n...............","eyeShut":"...######.#....\n.###########...\n#############..\n##############.\n##############.\n#############..\n.############..\n.###....###....\n.###....###....\n...............","leftFoot":"...######.#....\n.###########...\n#############..\n##########.###.\n##############.\n#############..\n.############..\n.###....###....\n.###...........\n...............","rightFoot":"...######.#....\n.###########...\n#############..\n##########.###.\n##############.\n#############..\n.############..\n.###....###....\n........###....\n...............","noEar":"...######......\n.###########...\n#############..\n##########.###.\n##############.\n#############..\n.############..\n.###....###....\n.###....###....\n..............."};
+var STAR="M0-7Q0 0 7 0Q0 0 0 7Q0 0-7 0Q0 0 0-7Z";
+// name, title, what the line drawing does, pixel frames (upper and lower rows of WombatThought), order
+var T=[
+['blink','Blink','The eye dot closes to the lid of the sleeping wombat for one beat.',[['bare','usual'],['bare','eyeShut']],'00000000000000000100'],
+['dots','Thought Dots','Three round dots appear one by one above the head.',[['bare','usual'],['dot1','usual'],['dot2','usual'],['dot3','usual']],'0111222333'],
+['earTwitch','Ear Twitch','The ear perks up twice. It stays joined to the head, where the pixel ear jumps a cell.',[['bare','usual'],['earUp','noEar']],'000000000001010'],
+['eyeReads','Reading Eye','The eye dot slides back, then ahead, by less than a pixel cell.',[['bare','usual'],['bare','eyeBack'],['bare','eyeAhead']],'0000111100002222'],
+['questionMark','Question Mark','A dot, then the stroke of the mark grows from the bottom up in three steps. The mark is not mirrored when the wombat looks left; the pixel one is.',[['bare','usual'],['ask1','usual'],['ask2','usual'],['ask3','usual'],['ask4','usual']],'0112233444'],
+['shimmer','Shimmer','The same band (3 of 15 columns wide, 35% strong, 1.2 s to cross) passes over the outline smoothly instead of column by column.',[['bare','usual']],'0'],
+['sparkles','Sparkles','The four-point star of the happy wombat: one large, then two small.',[['sparkBig','usual'],['sparkSmall','usual']],'0000011111'],
+['walk','Walk in Place','Each leg in turn is drawn shorter, so the foot leaves the ground.',[['bare','leftFoot'],['bare','rightFoot']],'000111']
+];
+// the line wombat: the strokes of the catalog image, with the parts that move as options
+function W(o){o=o||{};var h=o.hind||90,f=o.fore||90;
+ return '<path class="s" d="M'+(28-(90-h)*.65)+' '+h+'C16 74 18 50 44 42C62 36 80 40 90 50C100 54 107 62 105 69C104 76 97 79 90 79L'+(88+(90-f)*2/11)+' '+f+'H'+(76-(90-f)/8)+'L75 82H48L'+(47+(90-h)/8)+' '+h+'Z"/>'
+ +'<path class="s" d="'+(o.ear?'M77 47q0-18 12-4':'M78 47q2-10 11-3')+'"/>'
+ +(o.shut?'<path class="s" d="M88 61q4 3 8 0"/>':'<circle cx="'+(92+(o.eye||0))+'" cy="61" r="3" fill="currentColor"/>')}
+function dots(n){return [84,95,106].slice(0,n).map(function(x){return '<circle cx="'+x+'" cy="26" r="3.2" fill="currentColor"/>'}).join('')}
+function ask(p){return '<g class="q"><circle cx="102" cy="34" r="2.8" fill="currentColor"/>'+(p?'<path class="s t" pathLength="1" stroke-dasharray="'+p+' 2" d="M102 27Q102 22.5 105 20.5A6.5 6.5 0 1 0 95.5 15"/>':'')+'</g>'}
+function star(x,y,k){return '<path fill="currentColor" transform="translate('+x+' '+y+') scale('+k+')" d="'+STAR+'"/>'}
+var LINE={
+blink:[W(),W({shut:1})],
+dots:[W(),W()+dots(1),W()+dots(2),W()+dots(3)],
+earTwitch:[W(),W({ear:1})],
+eyeReads:[W(),W({eye:-3.5}),W({eye:3.5})],
+questionMark:[W(),W()+ask(0),W()+ask(.3),W()+ask(.65),W()+ask(1)],
+shimmer:[W()],
+sparkles:[W()+star(101,22,1.3),W()+star(91,12,.75)+star(107,28,.75)],
+walk:[W({fore:83}),W({hind:83})]
+};
+var BEAT=.12,CROSS=1.2,BAND=1.5,FAINT=.35,SIDE=15;
+// one path for the cells of a pixel frame whose column passes keep(column)
+function cells(frame,keep){var d='';frame.split('\n').forEach(function(l,r){for(var c=0;c<l.length;c++)if(l[c]==='#'&&keep(c))d+='M'+c+' '+r+'h1v1h-1z'});return d}
+function pixel(frame,lo,hi){var inBand=function(c){return c>=lo&&c<=hi};
+ return '<path fill="currentColor" d="'+cells(frame,function(c){return !inBand(c)})+'"/><path fill="currentColor" opacity="'+FAINT+'" d="'+cells(frame,inBand)+'"/>'}
+var svg=function(k,line){return '<svg class="w" aria-hidden="true" data-k="'+k+'"'+(line?' data-line="1" viewBox="15 -2 96 96"':' viewBox="0 0 15 15"')+'></svg>'};
+var pane=function(k,mode){return '<div class="pane '+mode+'"><div class="bigs"><figure>'+svg(k)+'Pixel, now</figure><figure>'+svg(k,1)+'Line, proposed</figure></div>'
+ +[0,1].map(function(line){return '<div class="field"><span>Lunch with Mira 1pm</span>'+svg(k,line)+'<i>'+(line?'Line':'Pixel')+'</i></div>'}).join('')+'</div>'};
+document.getElementById('grid').innerHTML=T.map(function(t){
+ // self-check: the line style has a drawing for every frame the order names
+ console.assert(LINE[t[0]].length===t[3].length&&Math.max.apply(null,t[4].split(''))<t[3].length,t[0]);
+ return '<section><h2>'+t[1]+'</h2><p>'+t[2]+'</p><div class="panes">'+pane(t[0],'light')+pane(t[0],'dark')+'</div></section>'}).join('');
+var BY={};T.forEach(function(t){BY[t[0]]=t});
+var all=[].slice.call(document.querySelectorAll('svg.w'));
+function draw(time){all.forEach(function(el){
+ var t=BY[el.dataset.k],f=+t[4][Math.floor(time/BEAT)%t[4].length],shim=t[0]==='shimmer';
+ var mid=(time/CROSS%1)*(SIDE+BAND+BAND)-BAND,lo=shim?mid-BAND:1,hi=shim?mid+BAND:0;
+ if(el.dataset.line){
+  if(el.f!==f){el.f=f;el.innerHTML=LINE[t[0]][f]}
+  if(shim){var a=(lo+.5)/SIDE*100,b=(hi+.5)/SIDE*100;
+   el.style.webkitMaskImage=el.style.maskImage='linear-gradient(90deg,#000 '+a+'%,rgba(0,0,0,'+FAINT+') '+a+'%,rgba(0,0,0,'+FAINT+') '+b+'%,#000 '+b+'%)'}
+ }else{var key=f+' '+Math.ceil(lo)+' '+Math.floor(hi);
+  if(el.f!==key){el.f=key;el.innerHTML=pixel(P[t[3][f][0]]+'\n'+P[t[3][f][1]],lo,hi)}}
+})}
+var $=function(i){return document.getElementById(i)},root=document.documentElement.style;
+$('s').oninput=function(e){root.setProperty('--s',e.target.value+'px');$('sv').textContent=e.target.value};
+$('w').oninput=function(e){root.setProperty('--w',e.target.value);$('wv').textContent=e.target.value};
+$('l').onchange=function(e){document.body.classList.toggle('left',e.target.checked)};
+document.body.classList.add('left');
+// "#2.04" in the address shows the drawings at that second and holds them there
+var held=location.hash?+location.hash.slice(1):null,clock=0,last=performance.now();
+(function tick(now){if(held===null&&!$('p').checked)clock+=(now-last)/1000;last=now;draw(held===null?clock:held);requestAnimationFrame(tick)})(last);
+</script>

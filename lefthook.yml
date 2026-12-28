@@ -1,0 +1,6 @@
+pre-commit:
+  commands:
+    swiftlint:
+      glob: "*.swift"
+      # shortcut: lints the whole repo so the hook matches CI exactly; switch to {staged_files} when this gets slow.
+      run: mise exec -- swiftlint lint --strict --quiet

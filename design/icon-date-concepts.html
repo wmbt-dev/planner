@@ -1,0 +1,109 @@
+<!doctype html><meta charset="utf-8"><title>App icon with the date: playground</title>
+<style>
+body{font:14px -apple-system,sans-serif;margin:28px;background:#f2f2f4;color:#222;display:flex;gap:36px;flex-wrap:wrap}
+h1{font-size:20px;margin:0 0 14px;width:100%}
+fieldset{border:0;background:#fff;border-radius:14px;padding:16px 18px;margin:0 0 14px;min-width:320px}
+legend{font-weight:600;padding:0;float:left;width:100%;margin-bottom:8px}
+label{display:grid;grid-template-columns:120px 1fr 56px;align-items:center;gap:10px;margin:7px 0;clear:both}
+output{font-variant-numeric:tabular-nums;color:#666;text-align:right}
+input[type=range]{width:100%}select,input[type=text]{font:inherit;padding:3px}
+.stage{background:#fff;border-radius:14px;padding:24px;display:flex;gap:28px;align-items:flex-end;margin-bottom:14px}
+.stage.dark{background:#2b2d33}.stage svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))}
+textarea{width:100%;height:150px;font:12px ui-monospace,monospace;border-radius:10px;border:1px solid #ccc;padding:10px;box-sizing:border-box}
+button{font:inherit;padding:6px 12px;margin:0 6px 8px 0}
+</style>
+<h1>App icon with the date: playground</h1>
+<div id="controls"></div>
+<div style="flex:1;min-width:420px">
+  <div class="stage" id="light"></div>
+  <div class="stage dark" id="dark"></div>
+  <div><b>Presets:</b> <span id="presets"></span></div>
+  <p>When it looks right, copy this and paste it to Claude:</p>
+  <textarea id="out" readonly></textarea>
+</div>
+<script>
+const fonts = {
+  'SF Pro': "-apple-system, 'SF Pro Display', Helvetica, sans-serif",
+  'SF Rounded': "ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif",
+  'SF Mono': "ui-monospace, 'SF Mono', Menlo, monospace",
+  'New York (serif)': "ui-serif, 'New York', Georgia, serif",
+  'Helvetica Neue': "'Helvetica Neue', Helvetica, sans-serif",
+  'Avenir Next': "'Avenir Next', Avenir, sans-serif",
+  'Futura': "Futura, sans-serif",
+  'Georgia': "Georgia, serif"
+};
+const spec = [
+  ['Page', [
+    ['pageColor', 'Page colour', 'color', '#ffffff'],
+    ['bandColor', 'Band colour', 'color', '#5b2a4a'],
+    ['bandHeight', 'Band height', 'range', 26, 0, 50, 1],
+    ['holes', 'Binder holes', 'select', 'none', ['none', 'two', 'three']],
+  ]],
+  ['Band text', [
+    ['bandText', 'Shows', 'select', 'weekday', ['weekday', 'month', 'weekday + month', 'nothing']],
+    ['bandTextColor', 'Colour', 'color', '#ffffff'],
+    ['bandFontSize', 'Size', 'range', 15, 6, 30, 0.5],
+    ['bandWeight', 'Weight', 'range', 700, 100, 900, 100],
+    ['bandSpacing', 'Letter spacing', 'range', 2, 0, 6, 0.25],
+    ['bandFont', 'Font', 'select', 'SF Pro', Object.keys(fonts)],
+  ]],
+  ['Date', [
+    ['example', 'Example day', 'range', 25, 1, 31, 1],
+    ['dateColor', 'Colour', 'color', '#222222'],
+    ['dateFontSize', 'Size', 'range', 58, 20, 90, 1],
+    ['dateWeight', 'Weight', 'range', 700, 100, 900, 100],
+    ['dateOffset', 'Move up / down', 'range', 0, -15, 15, 0.5],
+    ['dateFont', 'Font', 'select', 'SF Pro', Object.keys(fonts)],
+  ]],
+];
+const presets = {
+  'Plum': {},
+  'Red classic': {bandColor: '#e5484d', bandText: 'month', bandHeight: 30, dateWeight: 600},
+  'Night': {pageColor: '#232a5c', bandColor: '#232a5c', bandTextColor: '#ffd166', dateColor: '#ffffff', bandFontSize: 12, bandSpacing: 2.5},
+  'Mono': {pageColor: '#ffffff', bandColor: '#111111', dateColor: '#111111', bandFont: 'SF Mono', dateFont: 'SF Mono', dateWeight: 600},
+  'Rounded': {bandFont: 'SF Rounded', dateFont: 'SF Rounded', dateWeight: 800, bandColor: '#3b6cf6'},
+};
+const defaults = {}; spec.forEach(([, rows]) => rows.forEach(r => defaults[r[0]] = r[3]));
+let state = {...defaults, ...JSON.parse(localStorage.iconState || '{}')};
+const controls = document.getElementById('controls');
+function build() {
+  controls.innerHTML = '';
+  spec.forEach(([title, rows]) => {
+    const fs = document.createElement('fieldset'); fs.innerHTML = '<legend>' + title + '</legend>';
+    rows.forEach(([key, label, type, , a, b, step]) => {
+      const l = document.createElement('label'); l.append(label);
+      let el;
+      if (type === 'select') { el = document.createElement('select'); a.forEach(o => el.add(new Option(o, o))); }
+      else { el = document.createElement('input'); el.type = type; if (type === 'range') { el.min = a; el.max = b; el.step = step; } }
+      el.value = state[key];
+      const o = document.createElement('output'); o.textContent = type === 'select' ? '' : state[key];
+      el.oninput = () => { state[key] = type === 'range' ? Number(el.value) : el.value; o.textContent = type === 'select' ? '' : el.value; draw(); };
+      l.append(el, o); fs.append(l);
+    });
+    controls.append(fs);
+  });
+}
+function icon(size, id) {
+  const s = state, d = new Date(2026, 11, s.example);
+  const wd = d.toLocaleDateString('en', {weekday: 'short'}).toUpperCase(), mo = d.toLocaleDateString('en', {month: 'short'}).toUpperCase();
+  const band = {weekday: wd, month: mo, 'weekday + month': wd + ' · ' + mo, nothing: ''}[s.bandText];
+  const hx = {none: [], two: [38, 82], three: [30, 60, 90]}[s.holes];
+  const cy = s.bandHeight / 2, bodyMid = s.bandHeight + (120 - s.bandHeight) / 2 + s.dateOffset;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 120 120"><defs><clipPath id="' + id + '"><rect width="120" height="120" rx="27"/></clipPath></defs><g clip-path="url(#' + id + ')">'
+    + '<rect width="120" height="120" fill="' + s.pageColor + '"/><rect width="120" height="' + s.bandHeight + '" fill="' + s.bandColor + '"/>'
+    + hx.map(x => '<circle cx="' + x + '" cy="' + cy + '" r="4.5" fill="' + s.pageColor + '"/>').join('')
+    + (hx.length ? '' : '<text x="60" y="' + cy + '" dominant-baseline="central" text-anchor="middle" font-family="' + fonts[s.bandFont] + '" font-size="' + s.bandFontSize + '" font-weight="' + s.bandWeight + '" letter-spacing="' + s.bandSpacing + '" fill="' + s.bandTextColor + '">' + band + '</text>')
+    + '<text x="60" y="' + bodyMid + '" dominant-baseline="central" text-anchor="middle" font-family="' + fonts[s.dateFont] + '" font-size="' + s.dateFontSize + '" font-weight="' + s.dateWeight + '" fill="' + s.dateColor + '">' + s.example + '</text></g></svg>';
+}
+function draw() {
+  for (const id of ['light', 'dark']) document.getElementById(id).innerHTML = [256, 128, 64, 32, 16].map((n, i) => icon(n, id + i)).join('');
+  localStorage.iconState = JSON.stringify(state);
+  document.getElementById('out').value = JSON.stringify(state, null, 1);
+}
+Object.entries(presets).forEach(([name, values]) => {
+  const b = document.createElement('button'); b.textContent = name;
+  b.onclick = () => { state = {...defaults, ...values}; build(); draw(); };
+  document.getElementById('presets').append(b);
+});
+build(); draw();
+</script>

@@ -1,0 +1,111 @@
+import Foundation
+import PlannerCore
+import Testing
+
+/// Thursday 24 December 2026, 00:00 UTC.
+private let todaySeconds = 1_798_070_400.0
+private let today = Date(timeIntervalSince1970: todaySeconds)
+private let year = 2_026
+private let december = 12
+private let inbox = CalendarInfo(id: "inbox", name: "Inbox", colorHex: 0, isReminderList: true)
+private let home = CalendarInfo(id: "home", name: "Home", colorHex: 0, isReminderList: true)
+
+private func item(_ id: String, day: Int? = nil, list: String = "inbox", isCompleted: Bool = false) -> ReminderItem {
+    let due = day.map { DateComponents(year: year, month: december, day: $0) }
+    return ReminderItem(id: id, title: id, calendarID: list, due: due, isCompleted: isCompleted)
+}
+
+@Test(arguments: [
+    (ReminderScope.today, ["overdue: yesterday", "today: today, today-home"]),
+    (.upcoming, ["day: tomorrow", "day: next-week, next-week-home"]),
+    (.anytime, ["noDate: undated"]),
+    (
+        .list("inbox"),
+        ["overdue: yesterday", "today: today", "upcoming: tomorrow, next-week", "noDate: undated", "completed: done"]
+    ),
+    (.list("gone"), []),
+])
+internal func pagesGroupTheirRemindersUnderHeadings(scope: ReminderScope, expected: [String]) throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let sections = reminderSections(
+        [
+            item("done", day: 23, isCompleted: true),
+            item("undated"),
+            item("next-week", day: 31),
+            item("next-week-home", day: 31, list: "home"),
+            item("tomorrow", day: 25),
+            item("today", day: 24),
+            item("today-home", day: 24, list: "home"),
+            item("yesterday", day: 23),
+        ],
+        lists: [inbox, home],
+        showsCompleted: true,
+        today: today + 3_600,
+        calendar: calendar
+    )
+
+    let groups = reminderGroups(sections, scope: scope, sort: .due, today: today + 3_600, calendar: calendar)
+
+    let shown = groups.map { group in
+        let name = switch group.heading {
+        case .completed:
+            "completed"
+
+        case .day:
+            "day"
+
+        case .noDate:
+            "noDate"
+
+        case .open:
+            "open"
+
+        case .overdue:
+            "overdue"
+
+        case .today:
+            "today"
+
+        case .upcoming:
+            "upcoming"
+        }
+        return "\(name): \(group.rows.map(\.id).joined(separator: ", "))"
+    }
+    #expect(shown == expected)
+}
+
+@Test(arguments: [
+    (ReminderSort.title, ["open: apple, Banana, cherry", "completed: done"]),
+    // The newest first; one whose date is not known comes last.
+    (.created, ["open: cherry, apple, Banana", "completed: done"]),
+    (.createdLast, ["open: apple, cherry, Banana", "completed: done"]),
+])
+internal func anotherOrderPutsTheOpenRemindersInOneGroup(sort: ReminderSort, expected: [String]) {
+    let made = { (id: String, age: Double?, isCompleted: Bool) in
+        ReminderItem(
+            id: id,
+            title: id,
+            calendarID: "inbox",
+            isCompleted: isCompleted,
+            created: age.map { today - $0 }
+        )
+    }
+    let sections = reminderSections(
+        [made("Banana", nil, false), made("cherry", 1, false), made("done", 0, true), made("apple", 2, false)],
+        lists: [inbox],
+        showsCompleted: true,
+        today: today,
+        calendar: Calendar(identifier: .gregorian)
+    )
+
+    let groups = reminderGroups(
+        sections,
+        scope: .list("inbox"),
+        sort: sort,
+        today: today,
+        calendar: Calendar(identifier: .gregorian)
+    )
+
+    #expect(groups.map { "\($0.heading): \($0.rows.map(\.id).joined(separator: ", "))" } == expected)
+}

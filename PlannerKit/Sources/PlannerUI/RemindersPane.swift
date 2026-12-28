@@ -1,0 +1,31 @@
+import Foundation
+import PlannerCore
+
+/// State of the Reminders view, kept by `DayModel`.
+internal struct RemindersPane {
+    /// Whether the main pane shows the Reminders view in place of the view mode.
+    internal var isShown = false
+    /// The page the tiles layout shows; `nil`, or a list that is gone, means the first.
+    internal var tileScope: ReminderScope?
+    /// The page the pages layout shows; `nil` is its index.
+    internal var scope: ReminderScope?
+    /// Goes up when the "+" button asks for the field for a new reminder, which then takes the focus.
+    internal var newReminderAsks = 0
+    /// Whether the form for a list is open: a new one, or with `editedListID` that one.
+    internal var isNamingList = false
+    /// The ids of the lists in the order the user dragged them to, as kept in the defaults.
+    internal var listOrder = UserDefaults.standard.stringArray(forKey: ReminderListOrder.defaultsKey) ?? []
+    /// The symbols the user gave lists, by the id of the list, as kept in the defaults.
+    internal var listSymbols = UserDefaults.standard.dictionary(forKey: ReminderListDraft.symbolsKey)?
+        .compactMapValues { $0 as? String } ?? [:]
+    /// The list the user is asked to confirm deleting.
+    internal var deletingListID: String?
+    /// The list the form changes; `nil` for a new list.
+    internal var editedListID: String?
+    /// Every reminder as last read, with the ticks that are being saved.
+    internal var items: [ReminderItem] = []
+    /// Why the last tick or change to an entry was not saved, until the user has read it.
+    internal var saveError: String?
+    /// Ids of the entries whose tick is on its way to Reminders.
+    internal var saving: Set<String> = []
+}

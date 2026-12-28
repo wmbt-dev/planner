@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planner: day timeline mockups</title>
+<style>
+:root{--bg:#f2f2f7;--win:#fff;--side:#ececf1;--line:#e3e3e8;--txt:#1c1c1e;--sub:#6e6e73;--accent:#0a84ff;--red:#ff3b30;--ctl:#e4e4ea}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--win:#1c1c1e;--side:#232326;--line:#38383a;--txt:#f2f2f7;--sub:#98989f;--ctl:#3a3a3c}}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--txt);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+h1{font-size:20px;margin:0 0 4px}p.note{color:var(--sub);margin:0 0 16px;max-width:70ch}
+.ctl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.seg{display:inline-flex;background:var(--ctl);border-radius:8px;padding:2px}
+.seg button{border:0;background:none;color:var(--txt);font:inherit;padding:5px 12px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--win);box-shadow:0 1px 2px #0003;font-weight:600}
+label.tog{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.stage{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0}figcaption{color:var(--sub);margin-bottom:8px;font-weight:600}
+.mac{width:990px;height:760px;background:var(--win);border-radius:14px;box-shadow:0 12px 40px #0003;display:grid;grid-template-columns:230px 1fr 250px;overflow:hidden;border:1px solid var(--line)}
+.ipad{width:780px;height:760px;background:var(--win);border-radius:26px;box-shadow:0 12px 40px #0003;display:grid;grid-template-columns:220px 1fr;overflow:hidden;border:8px solid #111}
+.phone{width:340px;height:720px;background:var(--win);border-radius:44px;box-shadow:0 12px 40px #0003;overflow:hidden;border:8px solid #111;display:flex;flex-direction:column;position:relative}
+.side{background:var(--side);padding:44px 12px 12px;border-right:1px solid var(--line)}
+.side h4,.insp h4{margin:14px 6px 6px;font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.side div.row{padding:5px 8px;border-radius:7px;display:flex;gap:8px;align-items:center}
+.side div.row.sel{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.side.pop{position:absolute;z-index:5;top:48px;left:12px;width:200px;padding:4px 8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--win);box-shadow:0 10px 30px #0004}
+.phone .side.pop,.ipad .side.pop{top:auto;bottom:78px}
+.foot{display:flex;align-items:center;z-index:4;position:absolute;left:16px;right:16px;bottom:16px;pointer-events:none}.foot>*{pointer-events:auto}.foot .pill{backdrop-filter:blur(20px);background:color-mix(in srgb,var(--win) 70%,transparent);box-shadow:0 4px 12px #0003}
+.phone .grid,.ipad .grid,.phone .list,.ipad .list{margin-bottom:84px}.foot .sp{flex:1}.foot .pill{padding:8px 14px}
+.seti{min-width:32px;height:28px;padding:0 8px;font-weight:600;font-size:12px}.foot .seti{min-width:46px;height:46px;padding:0 10px;font-size:14px}
+.add{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:22px;box-shadow:0 4px 12px #0003}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);backdrop-filter:blur(20px)}
+.bar b{font-size:17px}.bar span{color:var(--sub)}.bar .sp{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--win);color:var(--txt);font:inherit}
+.banner{margin:8px 12px 0;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,#5e5ce6 16%,transparent);display:flex;gap:8px;align-items:center}
+.banner a{margin-left:auto;color:var(--accent)}
+.strip{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chip{border-radius:8px;padding:4px 9px;display:inline-flex;gap:6px;align-items:center}
+.chip.rem{border:1.5px solid var(--line)}.chip small{color:var(--red)}
+.cb{width:14px;height:14px;border:1.5px solid var(--sub);border-radius:50%;flex:none;display:inline-block}
+.scroll{overflow:auto;flex:1;min-height:0}
+.grid{position:relative;margin:8px 12px 24px 52px}
+.hr{position:absolute;left:-46px;right:0;border-top:1px solid var(--line);color:var(--sub);font-size:11px}
+.hr span{position:absolute;top:-8px;left:0}
+.now{position:absolute;left:-8px;right:0;border-top:2px solid var(--red);z-index:3}
+.now:before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.ev{position:absolute;border-radius:8px;padding:4px 8px;overflow:hidden;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 20%,var(--win));display:flex;flex-direction:column;gap:1px}
+.ev.rem{border:1.5px solid var(--sub);background:var(--win);flex-direction:row;gap:6px;align-items:flex-start}
+.ev.ghost{opacity:.45;border-style:dashed;background:none;border:1.5px dashed var(--sub)}
+.ev .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev .m{color:var(--sub);font-size:11px}
+.dots{position:absolute;top:6px;right:8px;display:flex}.dots .dot{margin-left:-3px;border:1.5px solid var(--win);width:11px;height:11px}
+.join{position:absolute;right:6px;bottom:5px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:3px 10px;font:600 11px -apple-system,sans-serif}
+.badge{font-size:11px;color:var(--sub)}
+.list{padding:10px 14px 30px;position:relative}
+.list:before{content:"";position:absolute;left:66px;top:0;bottom:0;border-left:2px solid var(--line)}
+.li{display:grid;grid-template-columns:44px 18px 1fr;gap:6px;align-items:start;margin:8px 0;position:relative}
+.li .tm{color:var(--sub);font-size:11px;text-align:right;padding-top:7px}
+.li .nd{width:12px;height:12px;border-radius:50%;background:var(--c);margin:8px 0 0 2px;border:2px solid var(--win);z-index:1}
+.li .card{position:relative;border-radius:10px;padding:7px 10px;background:color-mix(in srgb,var(--c) 16%,var(--win));min-height:34px}
+.li.rem .card{background:var(--win);border:1.5px solid var(--sub);display:flex;gap:6px}
+.li.rem .nd{background:var(--win);border-color:var(--sub)}
+.li.ghost{opacity:.45}.li .join{position:static;margin-top:5px}
+.gap{margin:2px 0 2px 74px;color:var(--sub);font-size:11px}
+.li.nowrow{margin:2px 0}.li.nowrow .tm{color:var(--red);font-weight:600;padding:0}.li.nowrow .nd{background:var(--red);margin-top:1px}.li.nowrow hr{border:0;border-top:2px solid var(--red);margin:7px 0 0}
+.left{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding-top:16px}
+.mini{padding:0 12px 10px;border-bottom:1px solid var(--line)}.mh{display:flex;justify-content:space-between;margin:0 4px 8px;color:var(--sub)}.mh b{color:var(--txt)}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}.mg i{font-style:normal;height:26px;line-height:22px;position:relative;font-size:12px}.mg .dow{color:var(--sub);font-size:10px}
+.mg .today{background:var(--red);color:#fff;font-weight:600;width:24px;height:24px;margin:0 auto;line-height:24px;border-radius:50%}.mg u{position:absolute;left:50%;bottom:0;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--sub)}.mg .today u{display:none}
+.ag{overflow:auto;flex:1;padding:0 12px 12px}.ag h4{margin:12px 4px 4px;font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.ar{display:flex;gap:8px;align-items:center;padding:4px;border-radius:6px}.ar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ar em{font-style:normal;color:var(--sub);font-size:11px}
+.insp{border-left:1px solid var(--line);padding:44px 14px 14px}
+.insp h3{margin:0 0 2px;font-size:16px}.insp p{margin:2px 0;color:var(--sub)}
+.insp .src{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.insp .src a{margin-left:auto;color:var(--accent)}
+.btn{display:block;width:100%;margin-top:10px;padding:7px;border-radius:8px;border:0;font:600 13px -apple-system,sans-serif;background:var(--ctl);color:var(--txt)}
+.btn.pri{background:var(--accent);color:#fff}
+.lt{padding:46px 16px 6px}.lt b{font-size:28px;display:block}.lt span{color:var(--sub)}
+</style></head><body>
+<h1>Day timeline mockups</h1>
+<p class="note">Stage 1 of issue #5. Same fixture day in every frame; "now" is 14:54. Variant A places blocks proportionally on an hour grid. Variant B is a compact agenda rail that shows free gaps instead of empty hours. Toggles show the hidden-event and Focus behaviour. Calendar sets, calendars and reminder lists live in a menu behind the set button; click it to open and pick a set. The button shows the set's icon, or its 3-letter code when no icon is set (Work has none here). Mac and iPad have a left pane with a mini month on top and an agenda across days below. On iPhone and iPad the set button and the add button float over the bottom of the timeline within thumb reach (real Liquid Glass comes with the SwiftUI prototype); on the Mac they stay in the toolbar.</p>
+<div class="ctl">
+ <div class="seg" id="variant"><button data-v="A" aria-pressed="true">A · Hour grid</button><button data-v="B" aria-pressed="false">B · Agenda rail</button></div>
+ <label class="tog"><input type="checkbox" id="hid"> Show hidden events</label>
+ <label class="tog"><input type="checkbox" id="foc"> Personal Focus on (hides Work calendar)</label>
+</div>
+<div class="stage">
+ <figure><figcaption>Mac</figcaption><div class="mac"><div class="left" data-left></div><div class="main" data-main="mac"></div><div class="insp" data-insp></div></div></figure>
+ <figure><figcaption>iPhone</figcaption><div class="phone"><div class="main" data-main="phone"></div></div></figure>
+ <figure><figcaption>iPad</figcaption><div class="ipad"><div class="left" data-left></div><div class="main" data-main="ipad"></div></div></figure>
+</div>
+<script>
+const H0=8,H1=19,PX=54,NOW=14.9;
+const C={work:['Work','#0a84ff'],home:['Personal','#34c759'],fam:['Family','#ff9f0a']};
+const items=[
+ {t:'Standup',s:9,e:9.5,cals:['work','home'],join:'Zoom'},
+ {t:'Design review',s:10,e:11.5,cals:['work'],join:'Meet',loc:'Room 4'},
+ {t:'Dentist call',s:10.5,e:11,cals:['home']},
+ {t:'Lunch with Mira',s:12.5,e:13.5,cals:['home'],loc:'Café Lumen'},
+ {t:'Team social planning',s:13.5,e:14,cals:['work'],hidden:true},
+ {t:'Pick up parcel',s:14,e:14.5,rem:true},
+ {t:'1:1 with Sam',s:15,e:16,cals:['work'],join:'Teams'},
+ {t:'Gym',s:17.5,e:18.5,cals:['home']},
+];
+const st={v:'A',hid:false,foc:false,pop:false,set:0};
+const hm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0');
+// an entry survives if at least one source calendar survives the Focus filter
+const live=it=>it.rem||it.cals.some(cur().keep);
+const shown=()=>items.filter(it=>live(it)&&(!it.hidden||st.hid));
+const filtered=()=>items.filter(it=>!live(it)).length;
+const col=it=>it.rem?'var(--sub)':C[it.cals.filter(cur().keep)[0]][1];
+const dots=it=>!it.rem&&it.cals.length>1?'<span class="dots">'+it.cals.map(c=>'<i class="dot" style="background:'+C[c][1]+'"></i>').join('')+'</span>':'';
+const soon=it=>it.join&&it.s-NOW<=.25&&NOW<it.e;
+const meta=it=>hm(it.s)+'–'+hm(it.e)+(it.loc?' · '+it.loc:'')+(it.join&&!soon(it)?' · <span class="badge">▶ '+it.join+'</span>':'');
+function layout(list){ // greedy column packing for overlaps
+ const s=[...list].sort((a,b)=>a.s-b.s),out=[];
+ for(const it of s){const used=out.filter(o=>o.it.e>it.s&&o.it.s<it.e).map(o=>o.c);let c=0;while(used.includes(c))c++;out.push({it,c});}
+ for(const o of out)o.n=1+Math.max(...out.filter(p=>p.it.e>o.it.s&&p.it.s<o.it.e).map(p=>p.c));
+ return out;
+}
+function grid(){
+ let h='<div class="grid" style="height:'+(H1-H0)*PX+'px">';
+ for(let i=H0;i<=H1;i++)h+='<div class="hr" style="top:'+(i-H0)*PX+'px"><span>'+hm(i)+'</span></div>';
+ h+='<div class="now" style="top:'+(NOW-H0)*PX+'px"></div>';
+ for(const {it,c,n} of layout(shown())){
+  const cls='ev'+(it.rem?' rem':'')+(it.hidden?' ghost':'');
+  h+='<div class="'+cls+'" style="--c:'+col(it)+';top:'+((it.s-H0)*PX+1)+'px;height:'+((it.e-it.s)*PX-2)+'px;left:calc('+c/n*100+'% + 2px);width:calc('+100/n+'% - 4px)">'
+   +(it.rem?'<i class="cb"></i>':'')+'<div><div class="t">'+it.t+(it.hidden?' (hidden)':'')+'</div><div class="m">'+meta(it)+'</div></div>'+dots(it)
+   +(soon(it)?'<button class="join">Join '+it.join+'</button>':'')+'</div>';
+ }
+ return h+'</div>';
+}
+function list(){
+ let h='<div class="list">',prev=H0,nowDone=false;
+ const nowRow=()=>{nowDone=true;return '<div class="li nowrow"><div class="tm">'+hm(NOW)+'</div><div class="nd"></div><hr></div>';};
+ for(const it of [...shown()].sort((a,b)=>a.s-b.s)){
+  if(!nowDone&&it.s>NOW)h+=nowRow();
+  if(it.s-prev>=.75)h+='<div class="gap">'+hm(prev)+'–'+hm(it.s)+' free</div>';
+  h+='<div class="li'+(it.rem?' rem':'')+(it.hidden?' ghost':'')+'" style="--c:'+col(it)+'"><div class="tm">'+hm(it.s)+'</div><div class="nd"></div><div class="card">'
+   +(it.rem?'<i class="cb"></i>':'')+'<div><div class="t"><b>'+it.t+(it.hidden?' (hidden)':'')+'</b></div><div class="m" style="color:var(--sub);font-size:11px">'+meta(it)+'</div>'
+   +(soon(it)?'<button class="join">Join '+it.join+'</button>':'')+'</div>'+dots(it)+'</div></div>';
+  prev=Math.max(prev,it.e);
+ }
+ return h+(nowDone?'':nowRow())+'</div>';
+}
+const strip='<div class="strip"><span class="chip" style="background:color-mix(in srgb,#ff9f0a 22%,transparent)">🎂 Anna\'s birthday</span>'
+ +'<span class="chip rem"><i class="cb"></i>Send invoice <small>Overdue · yesterday</small></span><span class="chip rem"><i class="cb"></i>Renew passport</span></div>';
+const side=()=>'<h4>Calendar sets</h4>'+SETS.map((s,i)=>'<div class="row'+(s===cur()?' sel':'')+'" data-set="'+i+'" style="cursor:pointer"><span style="width:18px;text-align:center">'+s.i+'</span>'+s.n+'<span style="margin-left:auto;color:var(--sub);font-size:11px">'+s.code+'</span></div>').join('')
+ +'<h4>Calendars</h4>'+Object.values(C).map(([n,c])=>'<div class="row"><i class="dot" style="background:'+c+'"></i>'+n+'</div>').join('')
+ +'<h4>Reminders</h4><div class="row"><i class="cb"></i>Inbox</div><div class="row"><i class="cb"></i>Errands</div>';
+const insp='<h3>Standup</h3><p>Thu 24 Dec · 09:00–09:30</p><p>Repeats weekdays</p><button class="btn pri">Join Zoom</button>'
+ +'<h4>Merged from 2 calendars</h4><div class="src"><i class="dot" style="background:#0a84ff"></i>Work<a>Edit</a></div><div class="src"><i class="dot" style="background:#34c759"></i>Personal<a>Edit</a></div>'
+ +'<button class="btn">Hide this event</button><button class="btn">Hide all in series</button><button class="btn">Don\'t merge these</button>';
+// emoji stand in for SF Symbols the user would pick per set
+// Work has no icon on purpose, to show the 3-letter fallback
+const SETS=[{n:'Everything',i:'🗓️',code:'ALL',keep:c=>true},{n:'Personal',i:'🏠',code:'PER',keep:c=>c!=='work'},{n:'Work',i:'',code:'WRK',keep:c=>c==='work'}];
+const cur=()=>SETS[st.foc?1:st.set],setName=()=>cur().n;
+document.addEventListener('click',e=>{const row=e.target.closest('[data-set]');if(row){st.set=+row.dataset.set;st.pop=false;render();}else if(e.target.closest('[data-pop]')){st.pop=!st.pop;render();}else if(st.pop&&!e.target.closest('.pop')){st.pop=false;render();}});
+const later=[['Tomorrow','Fri 25 Dec',[['Christmas lunch','13:00','fam']]],['Saturday','26 Dec',[['Long run','09:00','home']]],['Monday','28 Dec',[['Sprint planning','10:00','work'],['Dentist','16:30','home']]]];
+function left(){ // mini month on top, agenda across days below; follows the active set
+ let h='<div class="mini"><div class="mh"><b>December 2026</b><span>‹ ›</span></div><div class="mg">'+['M','T','W','T','F','S','S'].map(d=>'<i class="dow">'+d+'</i>').join('')+'<i></i>';
+ for(let d=1;d<=31;d++)h+='<i'+(d===24?' class="today"':'')+'>'+d+([3,9,15,17,24,25,26,28].includes(d)?'<u></u>':'')+'</i>';
+ const row=(t,tm,c,rem)=>'<div class="ar"><i class="'+(rem?'cb':'dot')+'"'+(rem?'':' style="background:'+c+'"')+'></i><span>'+t+'</span><em>'+tm+'</em></div>';
+ h+='</div></div><div class="ag"><h4>Today · Thu 24 Dec</h4>'+[...shown()].sort((a,b)=>a.s-b.s).map(it=>row(it.t,hm(it.s),col(it),it.rem)).join('');
+ for(const [n,d,ev] of later){const r=ev.filter(e=>cur().keep(e[2]));if(r.length)h+='<h4>'+n+' · '+d+'</h4>'+r.map(e=>row(e[0],e[1],C[e[2]][1])).join('');}
+ return h+'</div>';
+}
+function render(){
+ document.querySelectorAll('[data-left]').forEach(l=>l.innerHTML=left());
+ const banner=st.foc?'<div class="banner">🌙 Personal Focus is filtering '+filtered()+' events<a>Show all</a></div>':'';
+ document.querySelectorAll('[data-main]').forEach(m=>{
+  const mac=m.dataset.main==='mac',setBtn='<button class="pill seti" data-pop title="Calendar set: '+setName()+'" aria-label="Calendar set: '+setName()+'">'+(cur().i||cur().code)+'</button>';
+  const foot=mac?'':'<div class="foot">'+setBtn+'<span class="sp"></span><button class="add" aria-label="New event">＋</button></div>';
+  const head=m.dataset.main==='phone'?'<div class="lt"><b>Today</b><span>Thursday 24 December</span></div>'
+   :'<div class="bar"><b>Today</b><span>Thu 24 Dec</span>'+(mac?setBtn:'')+'<span class="sp"></span><button class="pill">‹</button><button class="pill">Today</button><button class="pill">›</button>'+(mac?'<button class="pill">＋</button>':'')+'</div>';
+  m.innerHTML=head+(st.pop?'<div class="side pop">'+side()+'</div>':'')+banner+strip+'<div class="scroll">'+(st.v==='A'?grid():list())+'</div>'+foot;
+ });
+ document.querySelector('[data-insp]').innerHTML=insp;
+}
+document.querySelectorAll('#variant button').forEach(b=>b.onclick=()=>{st.v=b.dataset.v;document.querySelectorAll('#variant button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+hid.onchange=e=>{st.hid=e.target.checked;render();};foc.onchange=e=>{st.foc=e.target.checked;render();};const q=new URLSearchParams(location.search);if(q.get('v'))st.v=q.get('v');if(q.has('foc'))st.foc=foc.checked=true;if(q.has('hid'))st.hid=hid.checked=true;if(q.has('pop'))st.pop=true;if(q.get('set'))st.set=+q.get('set');
+document.querySelectorAll('#variant button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===st.v));
+// self-check: the merged Standup must survive the Focus filter, work-only events must not
+st.foc=!st.foc;const names=items.filter(live).map(i=>i.t);st.foc=!st.foc;
+console.assert(st.foc||(names.includes('Standup')&&!names.includes('Design review')),'focus filter rule broken');
+render();
+</script></body></html>

@@ -1,0 +1,37 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcresult
+
+# SwiftPM
+.build/
+.swiftpm/
+
+# Packaged builds
+dist/
+*.xcarchive
+*.ipa
+*.dSYM/
+
+# Keys, certificates and profiles: never in the repository
+.env
+.env.*
+*.p8
+*.p12
+*.pem
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# The owner's research reports stay on their Mac
+research/
+
+# Local settings of coding agents and editors
+.claude/settings.local.json
+.vscode/
+.idea/

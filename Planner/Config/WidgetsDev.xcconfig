@@ -1,0 +1,5 @@
+// The widgets of Planner Dev. For the Debug and ReleaseDev configurations of the PlannerWidgetsExtension target.
+// An extension's identifier has to begin with its app's.
+PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner.dev.Widgets
+INFOPLIST_KEY_CFBundleDisplayName = Planner Dev
+CODE_SIGN_ENTITLEMENTS = PlannerWidgetsExtensionDev.entitlements

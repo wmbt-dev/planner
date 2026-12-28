@@ -1,0 +1,6 @@
+// Planner: the daily driver. For the Release configuration of the Planner target; see docs/testflight.md.
+PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner
+PRODUCT_NAME = Planner
+INFOPLIST_KEY_CFBundleDisplayName = Planner
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+CODE_SIGN_ENTITLEMENTS = Planner/Planner.entitlements

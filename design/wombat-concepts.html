@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planner: wombat concepts</title>
+<style>
+:root{--bg:#f2f2f7;--txt:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--txt:#f2f2f7;--sub:#98989f;--line:#38383a}}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--txt);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:36px 0 2px}p{color:var(--sub);margin:0 0 12px;max-width:80ch}
+.pair{display:flex;gap:16px;flex-wrap:wrap}
+.panel{flex:1;min-width:520px;border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--p);color:var(--t)}
+.panel.light{--p:#fff;--t:#1c1c1e;--s:#6e6e73;--card:#f2f2f7;--fur:#9a7b62;--furL:#b99b81;--furD:#4b382c;--ink:#3c3c43;--acc:#0a84ff;--ground:#d9cfc2}
+.panel.dark{--p:#1c1c1e;--t:#f2f2f7;--s:#98989f;--card:#2c2c2e;--fur:#8c705a;--furL:#b3967d;--furD:#3d2d23;--ink:#d1d1d6;--acc:#0a84ff;--ground:#48403a}
+.icons{display:flex;gap:14px;align-items:flex-end;margin-bottom:16px}
+.icons svg{filter:drop-shadow(0 2px 5px #0004)}
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.state{background:var(--card);border-radius:12px;padding:14px 8px;text-align:center}
+.state b{display:block;font-size:15px;margin-top:6px}.state span{color:var(--s);font-size:12px}
+.tag{font-size:11px;color:var(--s);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--line);border-radius:8px;padding:2px;margin-bottom:12px}
+.seg button{border:0;background:none;color:var(--txt);font:inherit;padding:5px 14px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 2px #0003;font-weight:600}
+</style></head><body>
+<h1>Wombat concepts (issue #35)</h1>
+<p>Three directions. Each shows the app icon (default and dark, at 96, 48 and 24 pt) and three empty states: nothing today, all done, no search results. The icons are flat sketches: the system adds the Liquid Glass highlights and the rounded mask, so none are drawn here. Pick one; assets are built only after that.</p>
+<h2>Round 4: line or pixel as a choice, and icons with a calendar</h2>
+<p>Both wombats ship and a setting picks one; the switch below stands in for that setting. First the base icon and empty states in the chosen style, then three ways to bring a calendar into the icon. No numerals in any of them: text in an icon does not localise.</p>
+<div class="seg" id="seg"><button data-s="line" aria-pressed="true">White line</button><button data-s="pixel" aria-pressed="false">Pixel</button></div>
+<div id="out4"></div>
+<h2>Round 3: the original B on the Burrow colours, and a pixel variant</h2>
+<p>The original line wombat stays. Two ways to put it on the Burrow dawn and night skies, then a fourth direction drawn on a pixel grid. Earlier rounds are kept below.</p>
+<div id="out3"></div>
+<h2>Round 2: B with a touch more detail</h2>
+<p>B was picked. Four ways to add detail to it; they combine (for example B1 with B3). The first round is kept below.</p>
+<div id="out2"></div>
+<h2>Round 1</h2>
+<div id="out"></div>
+<h2>Decision</h2>
+<p>Built: K4c as the app icon (white page, plum band and line wombat; navy and amber at night), and the line and pixel wombats for empty states with a setting to pick one. The icon uses the line wombat in both styles for now.</p>
+<h2>Recommendation</h2>
+<p>C, "Burrow". It is the only one whose icon is naturally three layers (sky, wombat, ground), which is what the layered format rewards, the rising head reads as a sunrise, which fits a day planner, and the mound gives every empty state the same base. A is the safest character. B costs least and tints with the accent colour, but it is the least memorable as an icon.</p>
+<script>
+const star=(x,y,s=1)=>'<path fill="var(--acc)" transform="translate('+x+' '+y+') scale('+s+')" d="M0-7Q0 0 7 0Q0 0 0 7Q0 0-7 0Q0 0 0-7Z"/>';
+const txt=(x,y,c,z=22)=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" font-weight="700" fill="var(--acc)" font-family="ui-rounded,-apple-system,sans-serif">'+c+'</text>';
+const stroke='fill="none" stroke="var(--furD)" stroke-width="3" stroke-linecap="round"';
+// eyes for the two filled directions, centred on (46,y) and (74,y)
+const eyes=(m,y)=>m==='calm'?'<path '+stroke+' d="M41 '+y+'q5 4 10 0M69 '+y+'q5 4 10 0"/>'
+ :m==='happy'?'<path '+stroke+' d="M41 '+(y+2)+'q5-7 10 0M69 '+(y+2)+'q5-7 10 0"/>'
+ :'<circle cx="'+(m==='open'?46:47)+'" cy="'+y+'" r="3.5" fill="var(--furD)"/><circle cx="'+(m==='open'?74:75)+'" cy="'+y+'" r="3.5" fill="var(--furD)"/>'+(m==='open'?'':'<path '+stroke+' d="M68 '+(y-9)+'l11-3"/>');
+const extra=m=>m==='happy'?star(18,24)+star(102,30,.7)+star(96,12,.5):m==='puzzled'?txt(98,30,'?'):txt(94,30,'z',16)+txt(104,20,'z',12);
+
+const headA=m=>'<circle cx="34" cy="31" r="7" fill="var(--fur)"/><circle cx="86" cy="31" r="7" fill="var(--fur)"/><rect x="24" y="28" width="72" height="50" rx="22" fill="var(--furL)"/>'+eyes(m,47)+'<ellipse cx="60" cy="60" rx="16" ry="10" fill="var(--furD)"/>';
+const A=m=>{const lie=m==='calm';return (lie?'<rect x="14" y="70" width="92" height="38" rx="19" fill="var(--fur)"/>':'<rect x="24" y="56" width="72" height="52" rx="24" fill="var(--fur)"/>')
+ +(m==='happy'?'<circle cx="21" cy="60" r="8" fill="var(--furL)"/><circle cx="99" cy="60" r="8" fill="var(--furL)"/>':'<ellipse cx="44" cy="106" rx="9" ry="5" fill="var(--furL)"/><ellipse cx="76" cy="106" rx="9" ry="5" fill="var(--furL)"/>')
+ +'<g transform="translate(0 '+(lie?18:0)+')'+(m==='puzzled'?' rotate(-9 60 60)':'')+'">'+headA(m)+'</g>'+extra(m)};
+const iconA=d=>'<defs><linearGradient id="ga'+d+'" x2="0" y2="1"><stop stop-color="'+(d?'#24382f':'#9bd3a4')+'"/><stop offset="1" stop-color="'+(d?'#0e1713':'#3f9470')+'"/></linearGradient></defs><rect width="120" height="120" fill="url(#ga'+d+')"/><g transform="translate(60 62) scale(1.3) translate(-60 -50)">'+headA('open')+'</g>';
+
+const ink='fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+const standB='M28 90C16 74 18 50 44 42C62 36 80 40 90 50C100 54 107 62 105 69C104 76 97 79 90 79L88 90H76L75 82H48L47 90Z';
+const thin=ink.replace('"5"','"3.5"');
+const lieB='M20 92C12 72 22 52 46 46C64 40 82 44 92 56C100 60 108 70 106 78C105 86 98 92 90 92Z';
+// detail overlays for B: 1 face, 2 fur, 3 two-tone, 4 limbs
+const detB=(o,lie)=>o===1?'<circle cx="'+(lie?105:104)+'" cy="'+(lie?76:67)+'" r="4" fill="var(--ink)"/><path '+thin+' d="'+(lie?'M99 85q-5 2-9-1M90 47q5-5 9 2':'M97 75q-5 2-9-1M88 42q5-5 9 2')+'"/>'
+ :o===2?'<path '+thin+' d="'+(lie?'M30 66l5-5M42 60l5-5M38 76l5-5M52 68l5-5M21 84l-6-3':'M30 60l5-5M42 54l5-5M38 70l5-5M52 62l5-5M21 76l-6-3')+'"/>'
+ :o===3?'<path fill="var(--ink)" opacity=".16" d="'+(lie?lieB:standB)+'"/><circle cx="'+(lie?105:104)+'" cy="'+(lie?76:67)+'" r="4" fill="var(--ink)"/>'
+ :o===4?'<path '+thin+' d="'+(lie?'M34 92C28 82 34 72 46 72M68 92q7-9 16-2':'M47 84C38 80 36 68 45 61M76 82C71 75 73 68 80 64M32 90v-3M38 90v-3M80 90v-3')+'"/>':'';
+const B=(m,o=0)=>{const lie=m==='calm';return detB(o,lie)+'<path stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".35" d="M10 '+(lie?97:95)+'H110"/>'
+ +(lie?'<path '+ink+' d="M20 92C12 72 22 52 46 46C64 40 82 44 92 56C100 60 108 70 106 78C105 86 98 92 90 92Z"/><path '+ink+' d="M80 53q2-10 11-2M87 70q4 3 8 0"/>'
+ :'<path '+ink+' d="'+standB+'"/><path '+ink+' d="M78 47q2-10 11-3'+(m==='happy'?'M87 63q4-6 8 0':'')+'"/>'+(m==='puzzled'?'<circle cx="92" cy="61" r="3" fill="var(--ink)"/>':''))
+ +(m==='happy'?star(100,30)+star(112,44,.6)+star(86,24,.5):m==='puzzled'?txt(100,38,'?'):txt(100,44,'z',16)+txt(110,32,'z',12))};
+const iconB=(d,o=0)=>'<defs><linearGradient id="gb'+d+o+'" x2="0" y2="1"><stop stop-color="'+(d?'#232a3d':'#6ea8ff')+'"/><stop offset="1" stop-color="'+(d?'#0c1020':'#3b5bdb')+'"/></linearGradient></defs><rect width="120" height="120" fill="url(#gb'+d+o+')"/><g transform="translate(60 60) translate(-61 -64)" style="--ink:'+(d?'#7fb0ff':'#fff')+'"><path '+ink.replace('"5"','"6"')+' d="'+standB+'"/><path '+ink.replace('"5"','"6"')+' d="M78 47q2-10 11-3"/><circle cx="92" cy="61" r="3.5" fill="var(--ink)"/>'+detB(o,false)+'</g>';
+
+const headC=m=>'<circle cx="35" cy="46" r="7" fill="var(--fur)"/><circle cx="85" cy="46" r="7" fill="var(--fur)"/><ellipse cx="60" cy="64" rx="34" ry="26" fill="var(--furL)"/>'+eyes(m,58)+'<ellipse cx="60" cy="71" rx="14" ry="9" fill="var(--furD)"/>';
+const C=m=>'<g transform="translate(0 '+(m==='happy'?-10:m==='calm'?1:-5)+')'+(m==='puzzled'?' rotate(8 60 80)':'')+'">'+headC(m)+'</g>'
+ +'<path fill="var(--ground)" d="M6 110C6 86 36 78 60 78C84 78 114 86 114 110Z"/>'
+ +(m==='happy'?'<circle cx="18" cy="56" r="8" fill="var(--furL)"/><circle cx="102" cy="56" r="8" fill="var(--furL)"/>':'<ellipse cx="42" cy="81" rx="8" ry="5" fill="var(--furL)"/><ellipse cx="78" cy="81" rx="8" ry="5" fill="var(--furL)"/>')
+ +(m==='happy'?star(14,24)+star(106,26,.7)+star(60,8,.5):m==='puzzled'?txt(100,34,'?'):txt(96,34,'z',16)+txt(106,24,'z',12));
+const iconC=d=>'<defs><linearGradient id="gc'+d+'" x2="0" y2="1"><stop stop-color="'+(d?'#27306b':'#ffd166')+'"/><stop offset="1" stop-color="'+(d?'#0b1030':'#ff7a59')+'"/></linearGradient></defs><rect width="120" height="120" fill="url(#gc'+d+')"/><g transform="translate(60 70) scale(1.25) translate(-60 -74)">'+headC('open')+'</g><path fill="'+(d?'#120d1f':'#5b2a4a')+'" d="M-10 130C-10 92 30 82 60 82C90 82 130 92 130 130Z"/><ellipse cx="38" cy="86" rx="10" ry="6" fill="var(--furL)"/><ellipse cx="82" cy="86" rx="10" ry="6" fill="var(--furL)"/>';
+
+const svg=(inner,size,clip)=>'<svg viewBox="0 0 120 120" width="'+size+'" height="'+size+'" aria-hidden="true"'+(clip?' style="border-radius:22.5%"':'')+'>'+inner+'</svg>';
+const states=[['calm','Nothing today','Enjoy the quiet.'],['happy','All done','Every reminder is ticked off.'],['puzzled','No results','Try another search.']];
+const dirs=[
+ ['A. Loaf','Front-on, built from a few rounded blocks (a wombat is close to a box anyway). Flat fills, full colour. Icon: two layers, the face over a eucalyptus-green gradient.',A,iconA],
+ ['B. Line','Side profile in one heavy line, in the manner of an SF Symbol. Ships as a template image, so it takes the secondary or accent colour and needs no dark variant. Icon: one white glyph layer over blue.',B,iconB],
+ ['C. Burrow','The wombat looks out over a mound, like the sun coming up on the day. How far it is out shows the mood. Icon: three layers, dawn sky, wombat, ground in front.',C,iconC]];
+const dirs2=[
+ ['B1. Face','A filled nose, a mouth and the far ear. The most character for the fewest strokes; holds at 24 pt.'],
+ ['B2. Fur','Short fur ticks on the flank and a tail nub. Reads as texture large, but the ticks close up in the small icon.'],
+ ['B3. Two-tone','A soft fill of the same colour inside the line, plus the nose. Still one template image (two opacities), and gives the icon a second layer for the glass.'],
+ ['B4. Limbs','Haunch and shoulder curves and toes, so it reads as an animal with weight; a tucked paw when lying.']
+].map(([n,w],i)=>[n,w,m=>B(m,i+1),d=>iconB(d,i+1)]);
+const render=ds=>ds.map(([name,why,pose,icon])=>'<h2>'+name+'</h2><p>'+why+'</p><div class="pair">'+['light','dark'].map((mode,d)=>
+ '<div class="panel '+mode+'"><div class="tag">'+mode+'</div><div class="icons">'+[96,48,24].map(s=>svg(icon(d),s,true)).join('')+'</div><div class="states">'
+ +(pose?states.map(([m,t,s])=>'<div class="state">'+svg(pose(m),110)+'<b>'+t+'</b><span>'+s+'</span></div>').join(''):'')+'</div></div>').join('')+'</div>').join('');
+document.getElementById('out').innerHTML=render(dirs);document.getElementById('out2').innerHTML=render(dirs2);
+const sky=(d,id)=>'<defs><linearGradient id="'+id+d+'" x2="0" y2="1"><stop stop-color="'+(d?'#27306b':'#ffd166')+'"/><stop offset="1" stop-color="'+(d?'#0b1030':'#ff7a59')+'"/></linearGradient></defs><rect width="120" height="120" fill="url(#'+id+d+')"/>';
+const iconB2=(d,id,light,dark)=>sky(d,id)+'<g transform="translate(-1 -4)" style="--ink:'+(d?dark:light)+'"><path '+ink.replace('"5"','"6"')+' d="'+standB+'"/><path '+ink.replace('"5"','"6"')+' d="M78 47q2-10 11-3"/><circle cx="92" cy="61" r="3.5" fill="var(--ink)"/></g>';
+// pixel wombat: # body, X nose, . empty (the eye is a hole)
+const px=(rows,c,x0,y0,s)=>'<g shape-rendering="crispEdges">'+rows.map((r,j)=>[...r].map((ch,i)=>{if(ch==='.')return '';const at='x="'+(x0+i*s)+'" y="'+(y0+j*s)+'" width="'+s+'" height="'+s+'"';return '<rect '+at+' fill="'+c+'"/>'+(ch==='X'?'<rect '+at+' fill="#000" opacity=".4"/>':'')}).join('')).join('')+'</g>';
+const back=['...######.#...','.###########..','#############.'],legs=['.############.','.###....###...','.###....###...'];
+const pix={calm:[...back,'##############','#########..#XX','##############','.############.'],
+ happy:[...back,'##########.###','#########.#.XX','#############.',...legs],
+ puzzled:[...back,'##########.###','############XX','#############.',...legs]};
+const D=m=>px(pix[m],'var(--fur)',11,m==='calm'?52:40,7)
+ +(m==='happy'?px(['.#.','###','.#.'],'var(--acc)',96,14,4)+px(['#'],'var(--acc)',84,10,4)+px(['#'],'var(--acc)',110,32,4)
+ :m==='puzzled'?px(['##.','..#','.#.','...','.#.'],'var(--acc)',98,8,5):px(['###','.#.','###'],'var(--acc)',92,30,4)+px(['###','.#.','###'],'var(--acc)',106,16,3));
+const iconD=d=>sky(d,'gd')+px(pix.puzzled,d?'#ffd166':'#5b2a4a',14.5,31,6.5);
+document.getElementById('out3').innerHTML=render([
+ ['B on dawn, white line','The original B, unchanged, on the Burrow sky: amber to coral by day, navy by night with an amber line. The white line is faint against the amber at the top of the icon.',B,d=>iconB2(d,'s1','#fff','#ffd166')],
+ ['B on dawn, plum line','The same, with the line in the Burrow ground colour instead of white. Stronger contrast across the whole gradient; coral line at night.',B,d=>iconB2(d,'s2','#5b2a4a','#ff9d7a')],
+ ['D. Pixel','A 14 by 9 pixel wombat in one flat colour, the eye a hole in the body. Sharp at every size because it is squares; the mood is carried by the eye, the legs and pixel marks.',D,iconD]]);
+// round 4: w(d,c,tf,s,x,y) draws the wombat in the chosen style: line uses transform tf, pixel uses cell s at x,y
+const wom=(style,c,tf,s,x,y)=>style==='pixel'?px(pix.puzzled,c,x,y,s):'<g transform="'+tf+'" style="--ink:'+c+'"><path '+ink.replace('"5"','"6"')+' d="'+standB+'"/><path '+ink.replace('"5"','"6"')+' d="M78 47q2-10 11-3"/><circle cx="92" cy="61" r="3.5" fill="var(--ink)"/></g>';
+const fg=(style,d)=>style==='pixel'?(d?'#ffd166':'#5b2a4a'):(d?'#ffd166':'#fff');
+const pal=d=>d?{page:'#39427f',head:'#ffd166',on:'#ffd166'}:{page:'#fff',head:'#5b2a4a',on:'#5b2a4a'};
+const draw4=style=>{
+ const base=d=>sky(d,'k0')+wom(style,fg(style,d),'translate(-1 -4)',6.5,14.5,31);
+ const k1=d=>{const p=pal(d);return sky(d,'k1')+'<rect x="36" y="16" width="7" height="16" rx="3.5" fill="'+p.head+'"/><rect x="77" y="16" width="7" height="16" rx="3.5" fill="'+p.head+'"/><rect x="20" y="24" width="80" height="76" rx="14" fill="'+p.page+'"/><path fill="'+p.head+'" d="M20 38a14 14 0 0 1 14-14h52a14 14 0 0 1 14 14v6H20z"/>'+wom(style,p.on,'translate(60 73) scale(.62) translate(-61 -64)',4.2,30.6,53)};
+ const k2=d=>base(d)+(style==='pixel'?[2,4,6].map(c=>[3,5].map(r=>'<rect x="'+(14.5+c*6.5)+'" y="'+(31+r*6.5)+'" width="6.5" height="6.5" fill="'+(d?'#141a45':'#ffb35f')+'"/>').join('')).join('')
+  :'<g transform="translate(-1 -4)" fill="'+fg(style,d)+'">'+[38,51,64].map(x=>[58,71].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="3.5"/>').join('')).join('')+'</g>');
+ const k3=d=>{const p=pal(d);return sky(d,'k3')+wom(style,fg(style,d),'translate(60 70) scale(.8) translate(-61 -92)',5.5,21.5,20.5)+'<rect x="14" y="70" width="92" height="70" rx="14" fill="'+p.page+'"/>'+[32,51,70,89].map(x=>'<circle cx="'+x+'" cy="96" r="4.5" fill="'+p.head+'" opacity=".45"/>').join('')};
+ const holes=c=>'<circle cx="38" cy="13" r="5" fill="'+c+'"/><circle cx="82" cy="13" r="5" fill="'+c+'"/>';
+ const big=c=>wom(style,c,'translate(60 75) scale(.9) translate(-61 -64)',6,18,47);
+ const k4a=d=>'<rect width="120" height="120" fill="'+(d?'#232a5c':'#fff')+'"/><svg width="120" height="26" viewBox="0 0 120 120" preserveAspectRatio="none">'+(d?'<rect width="120" height="120" fill="#ffd166"/>':sky(0,'k4'))+'</svg>'+holes(d?'#232a5c':'#fff')+big(d?'#ffd166':'#5b2a4a');
+ const k4b=d=>sky(d,'k5')+'<rect width="120" height="26" fill="'+(d?'#ffd166':'#5b2a4a')+'"/>'+holes(d?'#27306b':'#ffd166')+big(fg(style,d));
+ // light polish for the full-page icon; the dark side is K4a's in every row
+ const lite=(id,p)=>d=>d?k4a(1):'<defs><linearGradient id="'+id+'p" x2="0" y2="1"><stop stop-color="'+p.page[0]+'"/><stop offset="1" stop-color="'+p.page[1]+'"/></linearGradient><linearGradient id="'+id+'b"><stop stop-color="'+p.band[0]+'"/><stop offset="1" stop-color="'+p.band[1]+'"/></linearGradient></defs><rect width="120" height="120" fill="url(#'+id+'p)"/><rect width="120" height="26" fill="url(#'+id+'b)"/>'+holes(p.page[0])+big(p.ink);
+ const l1=lite('l1',{page:['#ffd166','#ff8a5c'],band:['#27306b','#27306b'],ink:'#27306b'});
+ const l2=lite('l2',{page:['#fff8ec','#ffe6cf'],band:['#27306b','#27306b'],ink:'#27306b'});
+ const l3=lite('l3',{page:['#fffaf2','#fff1e0'],band:['#ffc24d','#ff7a59'],ink:'#27306b'});
+ const k4c=lite('k4c',{page:['#fff','#fff'],band:['#5b2a4a','#5b2a4a'],ink:'#5b2a4a'});
+ document.getElementById('out4').innerHTML=render([
+  ['Base','The icon and empty states as picked, in the chosen style.',style==='pixel'?D:B,base],
+  ['K1. On the page','The wombat sits on a calendar page with a header band and two binder tabs. Says "calendar" most plainly, but the wombat is small and it is the closest to every other calendar icon.',null,k1],
+  ['K4a. The icon is the page, white','K1 with the page filling the whole icon: the dawn sky becomes the header band with two binder holes, and the wombat has the white page to itself. Navy page with an amber band at night.',null,k4a],
+  ['K4b. The icon is the page, dawn','The same layout, but the page keeps the dawn sky and the header band is plum, so the white line wombat stays as it was picked.',null,k4b],
+  ['K4c. White page, band in the wombat colour','K4a with the top band in the same plum as the wombat, so the light icon is two colours, as the dark one already is.',null,k4c],
+  ['L1. Mirror','Light polish, option 1: the dark icon with its two colours swapped. Dawn page, navy band, navy wombat. Day and night read as one pair.',null,l1],
+  ['L2. Morning paper','Option 2: a warm cream page with the navy band and navy wombat. The calmest; the amber only appears at night.',null,l2],
+  ['L3. Dawn band','Option 3: K4a tidied up. Cream page, the band runs amber to coral, and the wombat is the night navy instead of plum, so both appearances share one ink.',null,l3],
+  ['K2. Days inside','The wombat keeps the full icon and carries six day marks on its flank, like a week grid. The subtlest; the wombat stays the hero.',null,k2],
+  ['K3. On top of the page','The wombat stands on the top edge of a plain page that rises from the bottom, with a row of days on it. Three layers for the glass: sky, wombat, page.',null,k3]])};
+document.getElementById('seg').onclick=e=>{const s=e.target.dataset.s;if(!s)return;for(const b of e.currentTarget.children)b.setAttribute('aria-pressed',b===e.target);draw4(s)};
+draw4('line');
+</script></body></html>

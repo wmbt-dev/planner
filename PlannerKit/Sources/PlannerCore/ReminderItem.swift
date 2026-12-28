@@ -1,0 +1,37 @@
+import Foundation
+
+/// A Sendable copy of one reminder for the Reminders view: with or without a due date, open or completed.
+public struct ReminderItem: Sendable, Hashable, Identifiable {
+    public let id: String
+    public let title: String
+    /// Gregorian, as EventKit gives it, or `nil` for no due date. No hour means due on a day, not at a time.
+    public let due: DateComponents?
+    public let calendarID: String
+    public let priority: ReminderPriority?
+    public var isCompleted: Bool
+    /// When it was added to Reminders, if that is known.
+    public let created: Date?
+
+    public init(
+        id: String,
+        title: String,
+        calendarID: String,
+        due: DateComponents? = nil,
+        priority: ReminderPriority? = nil,
+        isCompleted: Bool = false,
+        created: Date? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.due = due
+        self.calendarID = calendarID
+        self.priority = priority
+        self.isCompleted = isCompleted
+        self.created = created
+    }
+
+    /// The id of the reminder behind a timeline entry, whose own id adds "@" and the due date.
+    public static func id(ofEntryID entryID: String) -> String {
+        entryID.lastIndex(of: "@").map { String(entryID[..<$0]) } ?? entryID
+    }
+}

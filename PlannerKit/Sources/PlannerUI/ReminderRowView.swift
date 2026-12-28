@@ -1,0 +1,65 @@
+import PlannerCore
+import SwiftUI
+
+/// One reminder in the Reminders view, on no card: checkbox in the list's colour, title, due date and priority.
+/// A click shows its details in a popover, a double click in the panel.
+internal struct ReminderRowView: View {
+    private static let spacing = 8.0
+    private static let horizontalPadding = 8.0
+    private static let verticalPadding = 6.0
+    private static let cornerRadius = 8.0
+    private static let selectedOpacity = 0.1
+
+    internal let row: ReminderSection.Row
+    internal let model: DayModel
+
+    private var dueText: String? {
+        row.due.map { due in
+            let text = due.formatted(date: .abbreviated, time: row.item.due?.hour == nil ? .omitted : .shortened)
+            // In words too: colour alone does not reach everyone.
+            return row.isOverdue ? "Overdue · \(text)" : text
+        }
+    }
+
+    internal var body: some View {
+        let entry = row.entry
+        let tint = model.color(of: entry)
+        let isSelected = model.selectedEntryID == entry.id
+        HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+            EntryCheckbox(entry: entry, model: model, tint: tint, isSelected: false)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 1) {
+                    // As the rows of the index of pages.
+                    Text(entry.title)
+                        .fontWeight(.medium)
+                        .lineLimit(1)
+                    if let dueText {
+                        Text(dueText)
+                            .font(.caption)
+                            .foregroundStyle(row.isOverdue ? Color.red : Color.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let priority = row.item.priority {
+                    Text(priority.marks)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(tint)
+                        .accessibilityLabel("\(priority.title) priority")
+                }
+            }
+            .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
+        }
+        .padding(.horizontal, Self.horizontalPadding)
+        .padding(.vertical, Self.verticalPadding)
+        .background(
+            Color.primary.opacity(isSelected ? Self.selectedOpacity : 0),
+            in: .rect(cornerRadius: Self.cornerRadius)
+        )
+        .contextMenu {
+            Button("Edit", systemImage: "pencil") { model.edit(entry.id) }
+            CopyEntryButtons(entry: entry, model: model)
+            // Asks first, as Delete in the details does.
+            Button("Delete", systemImage: "trash", role: .destructive) { model.deleting = (entry, false) }
+        }
+    }
+}

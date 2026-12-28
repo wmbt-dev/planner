@@ -1,0 +1,93 @@
+import CalendarStore
+import Foundation
+import PlannerCore
+
+extension DayModel {
+    /// The Reminders view: the reminder lists of the set in effect, with their reminders.
+    internal var reminderLists: [ReminderSection] {
+        let lists = calendars.filter { $0.isReminderList && effectiveSet?.calendarIDs.contains($0.id) != false }
+        return reminderSections(
+            remindersPane.items,
+            lists: ReminderListOrder.sorted(lists, by: remindersPane.listOrder),
+            showsCompleted: showsCompleted,
+            today: .now,
+            calendar: .current
+        )
+    }
+
+    /// The row of the Reminders view for a reminder, while the view lists it.
+    internal func reminderRow(_ reminderID: String) -> ReminderSection.Row? {
+        reminderLists.lazy.flatMap(\.rows).first { $0.id == reminderID }
+    }
+
+    /// The day the details pane names for `entry`: the one on screen, or for one of the Reminders view its due
+    /// day, if any.
+    internal func detailDay(of entry: TimelineEntry) -> Date? {
+        reminderRow(entry.id).map(\.due) ?? day
+    }
+
+    /// Reads every reminder for the Reminders view.
+    internal func loadReminders() async {
+        guard let store, showsRealData else {
+            // Fixture ticks live in the items, so a model without a store reads them only once.
+            if remindersPane.items.isEmpty || self.store != nil {
+                remindersPane.items = Fixtures.reminders(today: .now)
+            }
+            return
+        }
+        let items = await store.allReminders(includingCompleted: showsCompleted)
+        if !Task.isCancelled {
+            remindersPane.items = items
+        }
+    }
+
+    /// Ticks or unticks a reminder, on the timeline or in the Reminders view, and saves that to Reminders.
+    /// A failed save puts the tick back and says why in an alert.
+    public func toggleCompleted(_ entryID: String) {
+        // The timeline and the Reminders panel can both show it: the tick goes to each.
+        let index = remindersPane.items.firstIndex { $0.id == ReminderItem.id(ofEntryID: entryID) }
+        let entry = shownEntries.first { $0.id == entryID }
+        guard let wasCompleted = entry?.isCompleted ?? index.map({ remindersPane.items[$0].isCompleted }) else {
+            return
+        }
+        let isCompleted = !wasCompleted
+        if let index {
+            remindersPane.items[index].isCompleted = isCompleted
+        }
+        if let entry {
+            edits[entryID, default: EntryEdit(of: entry)].isCompleted = isCompleted
+        }
+        // Fixtures are never saved.
+        guard let store, showsRealData else {
+            return
+        }
+        remindersPane.saving.insert(entryID)
+        Task {
+            do {
+                try await store.setCompleted(isCompleted, reminderID: ReminderItem.id(ofEntryID: entryID))
+            } catch {
+                untick(entryID)
+                remindersPane.saveError = error.localizedDescription
+            }
+            remindersPane.saving.remove(entryID)
+        }
+    }
+
+    /// Drops the ticks and the moves that were saved, once the store has been read again: it is the truth from
+    /// then on.
+    internal func forgetSaved() {
+        forgetSavedMoves()
+        let stored = Dictionary(days.values.joined().map { ($0.id, $0.isCompleted) }) { first, _ in first }
+        for entryID in edits.keys where !remindersPane.saving.contains(entryID)
+            && edits[entryID]?.isCompleted != (stored[entryID] ?? false) {
+            edits[entryID]?.isCompleted = stored[entryID] ?? false
+        }
+    }
+
+    private func untick(_ entryID: String) {
+        edits[entryID]?.isCompleted.toggle()
+        if let index = remindersPane.items.firstIndex(where: { $0.id == ReminderItem.id(ofEntryID: entryID) }) {
+            remindersPane.items[index].isCompleted.toggle()
+        }
+    }
+}
