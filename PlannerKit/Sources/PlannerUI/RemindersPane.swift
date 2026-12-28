@@ -26,6 +26,8 @@ internal struct RemindersPane {
     internal var items: [ReminderItem] = []
     /// Why the last tick or change to an entry was not saved, until the user has read it.
     internal var saveError: String?
+    /// The copy of a list to the clipboard that is under way; the next one cancels it, so the last one chosen wins.
+    internal var copying: Task<Void, Never>?
     /// Ids of the entries whose tick is on its way to Reminders.
     internal var saving: Set<String> = []
 }

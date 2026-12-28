@@ -55,7 +55,8 @@ public enum ReminderMarkdown {
         return text.replacing(/^(\d+)([.)])/) { "\($0.output.1)\\\($0.output.2)" }
     }
 
-    /// `text` on one line, with a backslash before what Markdown would read as markup.
+    /// `text` on one line, with a backslash before what Markdown would read as markup: an ampersand only where it
+    /// starts an entity, as in "R&amp;D", so that "A & B" stays as it is.
     private static func escaped(_ text: String) -> String {
         text.reduce(into: "") { result, character in
             if character.isNewline {
@@ -67,5 +68,6 @@ public enum ReminderMarkdown {
                 result.append(character)
             }
         }
+        .replacing(/&([A-Za-z][A-Za-z0-9]*;)/) { "\\&\($0.output.1)" }
     }
 }

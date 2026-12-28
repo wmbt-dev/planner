@@ -47,6 +47,9 @@ internal func aListWithNoRemindersIsOnlyItsHeading() {
     ("# not a heading #", "\\# not a heading \\#"),
     ("~~done~~", #"\~\~done\~\~"#),
     (#"C:\Users\me"#, #"C:\\Users\\me"#),
+    // An ampersand only where it starts an entity.
+    ("R&amp;D for A & B, AT&T", #"R\&amp;D for A & B, AT&T"#),
+    ("&copy; &#65; &;", "\\&copy; &\\#65; &;"),
     // A title is one line.
     ("first\nsecond\r\nthird", "first second third"),
     ("", ""),
@@ -65,8 +68,8 @@ internal func aTitleIsEscapedToReadAsPlainText(title: String, expected: String) 
     (details(notes: "Gate code 4711"), "\n  - Notes: Gate code 4711"),
     // Every line stays in the item and reads as plain text.
     (
-        details(notes: "Ask for Sam_K\n\n  indented\n+ plus\n> quoted\n1. first\n2) second\n| a | b |\n==="),
-        "\n  - Notes: Ask for Sam\\_K\n    indented\n    \\+ plus\n    \\> quoted\n    1\\. first\n    2\\) second"
+        details(notes: "Sam_K &amp; co\n\n  indented\n+ plus\n> quoted\n1. first\n2) second\n| a | b |\n==="),
+        "\n  - Notes: Sam\\_K \\&amp; co\n    indented\n    \\+ plus\n    \\> quoted\n    1\\. first\n    2\\) second"
             + "\n    \\| a | b |\n    \\==="
     ),
     (details(notes: " \n "), ""),

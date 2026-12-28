@@ -49,14 +49,15 @@ internal struct ListReorder: ViewModifier {
     }
 
     private func copy(_ listID: String, includingCompleted: Bool, withDetails: Bool = false) {
-        Task {
+        model.remindersPane.copying?.cancel()
+        model.remindersPane.copying = Task {
             let text = await model.markdown(
                 ofList: listID,
                 includingCompleted: includingCompleted,
                 withDetails: withDetails,
                 sort: sort
             )
-            if let text {
+            if let text, !Task.isCancelled {
                 CopyEntryButtons.copy(text)
             }
         }

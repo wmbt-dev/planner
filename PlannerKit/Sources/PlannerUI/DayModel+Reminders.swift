@@ -21,8 +21,8 @@ extension DayModel {
     }
 
     /// The list `listID` as Markdown, in the order `sort` shows it, with its completed reminders or without, and
-    /// `withDetails` with the due date, URL and notes of each. It only reads: completed ones the view is not showing
-    /// and the details come from Reminders.
+    /// `withDetails` with the due date, URL and notes of each. It only reads: the completed ones and the
+    /// details come from Reminders.
     internal func markdown(
         ofList listID: String,
         includingCompleted: Bool,
@@ -33,7 +33,8 @@ extension DayModel {
             return nil
         }
         var items = remindersPane.items
-        if includingCompleted, !showsCompleted, let store, showsRealData {
+        // Read anew: just after Show Completed is switched on, the reminders in hand are still only the open ones.
+        if includingCompleted, let store, showsRealData {
             items = await store.allReminders(includingCompleted: true)
         }
         let sections = reminderSections(
