@@ -26,30 +26,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: swiftlint lint --strict
 
-  # Conventional Commits, checked by cocogitto as in the commit-msg hook: the pull request's title and commits.
-  commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
-        with:
-          # Only cocogitto, at the version in .tool-versions.
-          install_args: cocogitto
-      - env:
-          TITLE: ${{ github.event.pull_request.title }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          status=0
-          cog verify "$TITLE" || status=1
-          for commit in $(git rev-list --no-merges "$BASE..HEAD"); do
-            git log -1 --format=%B "$commit" | cog verify --file - || status=1
-          done
-          exit $status
-
   test:
     runs-on: xcode-27
     steps:

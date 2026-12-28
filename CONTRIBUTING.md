@@ -3,7 +3,8 @@
 This is a personal project and the owner decides what goes in. Small fixes are welcome; for anything larger,
 open an issue first so nobody builds what will not be merged.
 
-- One branch and one pull request per issue, from an up-to-date `main`.
+- One branch and one pull request per issue, from an up-to-date `main`. The pull request's description closes
+  its issue (`Closes #12`); CI checks that it does.
 - Logic goes in `PlannerCore` with tests. The layering in the [README](README.md#architecture) is enforced by
   the linter; do not disable a rule to get past it.
 - Before opening the pull request, run the four commands under
