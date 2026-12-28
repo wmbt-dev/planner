@@ -19,8 +19,9 @@ internal struct CopyEntryButtons: View {
         }
     }
 
+    /// Puts `text` on the clipboard; also for the reminders of a list.
     @MainActor
-    private static func copy(_ text: String) {
+    internal static func copy(_ text: String) {
         #if canImport(UIKit)
         UIPasteboard.general.string = text
         #else
