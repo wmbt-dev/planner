@@ -5,3 +5,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Conventional Commits, as the pull request check asks.
+    commit-message:
+      prefix: ci
