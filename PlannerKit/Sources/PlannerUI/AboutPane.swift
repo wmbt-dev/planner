@@ -9,6 +9,8 @@ internal struct AboutPane: View {
         try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
+    @State private var showsWhatsNew = false
+
     internal var body: some View {
         Form {
             LabeledContent("App", value: Self.info("CFBundleDisplayName") ?? Self.info("CFBundleName") ?? "Planner")
@@ -16,10 +18,14 @@ internal struct AboutPane: View {
             LabeledContent("Build", value: Self.info("CFBundleVersion") ?? "Unknown")
             LabeledContent("Built", value: Self.built?.formatted(date: .abbreviated, time: .shortened) ?? "Unknown")
             LabeledContent("Identifier", value: Bundle.main.bundleIdentifier ?? "Unknown")
+            if !WhatsNewView.notes.releases.isEmpty {
+                Button("What's New") { showsWhatsNew = true }
+            }
         }
         .formStyle(.grouped)
         .textSelection(.enabled)
         .navigationTitle("About")
+        .sheet(isPresented: $showsWhatsNew) { WhatsNewView() }
     }
 
     private static func info(_ key: String) -> String? {

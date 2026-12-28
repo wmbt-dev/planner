@@ -7,6 +7,9 @@ open an issue first so nobody builds what will not be merged.
   its issue (`Closes #12`); CI checks that it does.
 - Logic goes in `PlannerCore` with tests. The layering in the [README](README.md#architecture) is enforced by
   the linter; do not disable a rule to get past it.
+- A pull request with a `feat` or a `fix` adds one line to [CHANGELOG.md](CHANGELOG.md) under `## Unreleased`,
+  in `### New` or `### Fixed`: what the user sees, in plain words, not the commit subject. Keep it on one line; the
+  app's "What's New" page, the TestFlight notes and the GitHub release show it as it is written.
 - Before opening the pull request, run the four commands under
   [Build and run](README.md#build-and-run): tests pass, lint exits 0, both builds succeed.
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org):

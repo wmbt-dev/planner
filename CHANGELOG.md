@@ -1,0 +1,31 @@
+# Changelog
+
+What changed in Planner, for the people who use it. The newest is on top; a pull request with a `feat` or a
+`fix` adds its line under Unreleased ([CONTRIBUTING.md](CONTRIBUTING.md)). The app's "What's New" page, the
+TestFlight notes and the GitHub releases are all read from this file, so a line is one line, in plain words.
+
+## Unreleased
+
+### New
+
+- A "What's New" page with these notes: shown once after an update, and under Settings, About.
+- Link a reminder to an event by dragging it onto the event. The event's card shows how many reminders are linked and lists them.
+- Links that open an event or a reminder in Planner. Copy one from an entry; a linked reminder carries the event's link in its notes.
+- Copy a reminder list as Markdown from the list's menu: the open reminders, all of them, or all with their details.
+
+### Fixed
+
+- A short trip to an event is drawn on the timeline with the smallest travel block instead of not at all.
+
+## 1.0
+
+### New
+
+- The first pre-release. Your calendars and reminders on one timeline: agenda, day, 3 days, week, month and year.
+- Create, edit, move and delete events and reminders; changes go to the system calendars and Reminders.
+- A Reminders view with Today, Upcoming and Anytime, by list.
+- Calendar sets, which a Focus can pick; the same event in several calendars is shown once.
+- Join buttons for calls, a map and travel time for places, weather, extra time zones and notifications.
+- Rules that mirror events from one calendar to another, on the Mac.
+- Widgets for the Home Screen and the Lock Screen on iPhone and iPad.
+- With your own Claude API key: type an entry in plain words, and get a summary of the day or the week.
