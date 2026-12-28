@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Settings not named here come from the CodeRabbit dashboard.
+inheritance: true
+reviews:
+  auto_approvals:
+    enabled: true
