@@ -157,3 +157,26 @@ internal func travelPlanFollowsAnEventThatIsMoved() throws {
     #expect(stableID(start: begins, isOfSeries: true) != stableID(start: begins + minute, isOfSeries: true))
     #expect(EventSnapshot(id: "x", title: "Dinner", start: begins, end: begins).stableID == nil)
 }
+
+/// The time to leave, the top of the event and the end of the entry above, in points; the least height is 18.
+@Test(arguments: [
+    (500.0, 600.0, 0.0, 500.0),
+    (585.6, 600.0, 0.0, 582.0),
+    (585.6, 600.0, 570.0, 582.0),
+    (585.6, 600.0, 582.0, 582.0),
+    (500.0, 600.0, 560.0, 560.0),
+    (-20.0, 60.0, 0.0, 0.0),
+])
+internal func cardStartsAtTheTimeToLeaveOrTheLeastHeightAbove(
+    leave: Double,
+    event: Double,
+    ceiling: Double,
+    expected: Double
+) {
+    #expect(TravelEstimate.cardTop(leave: leave, event: event, ceiling: ceiling, shortest: 18) == expected)
+}
+
+@Test(arguments: [(585.6, 600.0, 590.0), (500.0, 600.0, 583.0), (585.6, 600.0, 600.0), (5.0, 10.0, 0.0)])
+internal func noCardWhereTheEntryAboveLeavesTooLittleRoom(leave: Double, event: Double, ceiling: Double) {
+    #expect(TravelEstimate.cardTop(leave: leave, event: event, ceiling: ceiling, shortest: 18) == nil)
+}
