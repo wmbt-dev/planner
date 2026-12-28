@@ -8,6 +8,7 @@ Two installable apps from one target, side by side on Mac, iPhone and iPad:
 | Name on the device | Planner | Planner Dev |
 | Icon and Dock band | blue | orange |
 | Settings file | `Planner/Config/Prod.xcconfig` | `Planner/Config/Dev.xcconfig` |
+| Scheme of the links that open it | `planner` | `planner-dev` |
 | Widgets identifier and file | `me.wmbt.Planner.Widgets`, `WidgetsProd.xcconfig` | `me.wmbt.Planner.dev.Widgets`, `WidgetsDev.xcconfig` |
 | Build configurations | Release | Debug, ReleaseDev |
 | Scheme that archives it | Planner | Planner Dev |

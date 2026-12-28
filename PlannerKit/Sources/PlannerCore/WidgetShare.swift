@@ -31,10 +31,10 @@ public enum WidgetShare {
         }
     }
 
-    /// The App Group both targets have to be in. Planner Dev (docs/testflight.md) has a group of its own.
-    public static let groupID = Bundle.main.bundleIdentifier?.contains(".dev") == true
-        ? "group.me.wmbt.Planner.dev"
-        : "group.me.wmbt.Planner"
+    /// Whether this is Planner Dev (docs/testflight.md) or its widgets, and not Planner.
+    internal static let isDev = Bundle.main.bundleIdentifier?.contains(".dev") == true
+    /// The App Group both targets have to be in. Planner Dev has a group of its own.
+    public static let groupID = isDev ? "group.me.wmbt.Planner.dev" : "group.me.wmbt.Planner"
     /// The key of the saved state, in the app's own defaults and in the group's.
     public static let savedStateKey = "savedState"
 

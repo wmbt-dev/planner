@@ -8,6 +8,9 @@ PRODUCT_NAME[config=Debug] = Planner
 // The module keeps its name, so the code and the tests import the same thing in both versions.
 PRODUCT_MODULE_NAME = Planner
 INFOPLIST_KEY_CFBundleDisplayName = Planner Dev
+// The scheme of the links that open the app, read by Info.plist. Its own, so that Planner Dev and Planner do not
+// take each other's links; keep it equal to DayLink.scheme in PlannerCore.
+PLANNER_URL_SCHEME = planner-dev
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev
 // The same entitlements with the App Group of Planner Dev; keep the two files equal otherwise.
 CODE_SIGN_ENTITLEMENTS = Planner/PlannerDev.entitlements

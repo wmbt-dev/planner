@@ -11,17 +11,7 @@ extension EventKitStore {
         return await withCheckedContinuation { continuation in
             // @Sendable, because EventKit calls back on its own queue, not on the actor.
             store.fetchReminders(matching: predicate) { @Sendable reminders in
-                continuation.resume(returning: (reminders ?? []).map { reminder in
-                    ReminderItem(
-                        id: reminder.calendarItemIdentifier,
-                        title: reminder.title ?? "",
-                        calendarID: reminder.calendar?.calendarIdentifier ?? "",
-                        due: reminder.dueDateComponents,
-                        priority: ReminderPriority(eventKitValue: reminder.priority),
-                        isCompleted: reminder.isCompleted,
-                        created: reminder.creationDate
-                    )
-                })
+                continuation.resume(returning: (reminders ?? []).map(Self.item))
             }
         }
     }

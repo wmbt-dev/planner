@@ -1,8 +1,10 @@
 import Foundation
 
-/// The link a widget opens the app with: `planner://day/2026-12-26`.
+/// The link a widget opens the app with: `planner://day/2026-12-26`. See `EntryLink` for the link to one entry.
 public enum DayLink {
-    private static let scheme = "planner"
+    /// The scheme of the app's links, declared in the app's `Info.plist`. Planner Dev has one of its own, so the
+    /// two apps installed side by side do not take each other's links.
+    internal static let scheme = WidgetShare.isDev ? "planner-dev" : "planner"
     private static let host = "day"
     /// Year, month and day.
     private static let partCount = 3
