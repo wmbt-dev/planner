@@ -20,6 +20,27 @@ extension DayModel {
         reminderLists.lazy.flatMap(\.rows).first { $0.id == reminderID }
     }
 
+    /// The list `listID` as Markdown, in the order `sort` shows it, with its completed reminders or without. It only
+    /// reads: completed ones the view is not showing come from Reminders.
+    internal func markdown(ofList listID: String, includingCompleted: Bool, sort: ReminderSort) async -> String? {
+        guard let list = calendars.first(where: { $0.id == listID }) else {
+            return nil
+        }
+        var items = remindersPane.items
+        if includingCompleted, !showsCompleted, let store, showsRealData {
+            items = await store.allReminders(includingCompleted: true)
+        }
+        let sections = reminderSections(
+            items,
+            lists: [list],
+            showsCompleted: includingCompleted,
+            today: .now,
+            calendar: .current
+        )
+        let groups = reminderGroups(sections, scope: .list(listID), sort: sort, today: .now, calendar: .current)
+        return ReminderMarkdown.text(listName: list.name, reminders: groups.flatMap(\.rows).map(\.item))
+    }
+
     /// The day the details pane names for `entry`: the one on screen, or for one of the Reminders view its due
     /// day, if any.
     internal func detailDay(of entry: TimelineEntry) -> Date? {

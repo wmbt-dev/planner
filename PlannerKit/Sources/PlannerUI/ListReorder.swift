@@ -2,10 +2,13 @@ import PlannerCore
 import SwiftUI
 
 /// Lets the tile or row of a reminder list be dragged onto another one to take its place, and gives it a
-/// context menu to edit or delete the list. Nothing for the pages that are not lists.
+/// context menu to copy its reminders and to edit or delete the list. Nothing for the pages that are not lists.
 internal struct ListReorder: ViewModifier {
     internal let model: DayModel
     internal let scope: ReminderScope
+    /// Written by `RemindersMenu`.
+    @AppStorage(ReminderSort.defaultsKey)
+    private var sort = ReminderSort.due
 
     internal func body(content: Content) -> some View {
         if case .list(let listID) = scope {
@@ -19,7 +22,14 @@ internal struct ListReorder: ViewModifier {
                     return true
                 }
                 .contextMenu {
+                    Button("Copy Open Reminders as Markdown", systemImage: "doc.on.doc") {
+                        copy(listID, includingCompleted: false)
+                    }
+                    Button("Copy All Reminders as Markdown", systemImage: "doc.on.doc.fill") {
+                        copy(listID, includingCompleted: true)
+                    }
                     if model.calendars.contains(where: { $0.id == listID && $0.allowsModifications }) {
+                        Divider()
                         Button("Edit List", systemImage: "pencil") {
                             model.remindersPane.editedListID = listID
                             model.remindersPane.isNamingList = true
@@ -32,6 +42,15 @@ internal struct ListReorder: ViewModifier {
                 }
         } else {
             content
+        }
+    }
+
+    private func copy(_ listID: String, includingCompleted: Bool) {
+        Task {
+            let text = await model.markdown(ofList: listID, includingCompleted: includingCompleted, sort: sort)
+            if let text {
+                CopyEntryButtons.copy(text)
+            }
         }
     }
 }
