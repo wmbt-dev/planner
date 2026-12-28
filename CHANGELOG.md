@@ -9,13 +9,15 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 ### New
 
 - A "What's New" page with these notes: shown once after an update, and under Settings, About.
-- Link a reminder to an event by dragging it onto the event. The event's card shows how many reminders are linked and lists them.
-- Links that open an event or a reminder in Planner. Copy one from an entry; a linked reminder carries the event's link in its notes.
+- Copy Link in the menu of an event or a reminder; the link opens that entry in Planner.
+- Link a reminder with an event by dragging it onto the event, on the Mac and iPad. The event's details list its linked reminders.
+- An agenda card shows how many reminders are linked with its event; a click on the count opens the Reminders view narrowed to them.
+- A reminder linked with an event gets the event's link in its notes, so Reminders can open the event in Planner.
 - Copy a reminder list as Markdown from the list's menu: the open reminders, all of them, or all with their details.
 
 ### Fixed
 
-- A short trip to an event is drawn on the timeline with the smallest travel block instead of not at all.
+- A short trip to an event gets the smallest travel block on the timeline instead of none.
 
 ## 1.0
 
