@@ -37,6 +37,14 @@ public struct TravelEstimate: Sendable, Hashable, Codable {
         start.addingTimeInterval(-Double(minutesEarly) * minute)
     }
 
+    /// Where the card of a way starts on the hour grid, in points from the top of the day: at `leave`, the time
+    /// to leave, or `shortest` above `event`, the top of the event, when the way is shorter than that; no higher
+    /// than `ceiling`, where the entry above ends. `nil` when the entry above leaves less room than `shortest`.
+    public static func cardTop(leave: Double, event: Double, ceiling: Double, shortest: Double) -> Double? {
+        let highest = max(ceiling, 0)
+        return event - highest >= shortest ? max(min(leave, event - shortest), highest) : nil
+    }
+
     /// When to leave to be there at `start`: the map's own departure, unless it would be too late to make it.
     public func leave(arriving start: Date) -> Date {
         let latest = start.addingTimeInterval(-way)

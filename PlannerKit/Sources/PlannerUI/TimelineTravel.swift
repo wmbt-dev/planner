@@ -81,10 +81,15 @@ internal struct TimelineTravel: View {
         }
     }
 
-    /// Where the card starts: at the time to leave, or under the entry before when that covers it. `nil` when
-    /// what is left is too short for the words: a sliver of outline says nothing.
+    /// Where the card starts: at the time to leave, the least height above the event for a short way, or under
+    /// the entry before when that covers it. `nil` when the entry before leaves too little room for the words:
+    /// a sliver of outline says nothing.
     private func top(of travel: Travel) -> Double? {
-        let top = max(scale.offset(for: travel.estimate.leave(arriving: travel.arrival)), ceiling, 0)
-        return block.top - top >= Self.shortest ? top : nil
+        TravelEstimate.cardTop(
+            leave: scale.offset(for: travel.estimate.leave(arriving: travel.arrival)),
+            event: block.top,
+            ceiling: ceiling,
+            shortest: Self.shortest
+        )
     }
 }
