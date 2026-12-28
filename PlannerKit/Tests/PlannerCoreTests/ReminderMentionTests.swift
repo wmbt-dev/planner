@@ -63,7 +63,7 @@ internal func linkedRemindersAreCountedInWords(count: Int, label: String?) {
     #expect(ReminderMention.label(count: count) == label)
 }
 
-/// The entry of an event carries how many reminders its notes mention; a merged duplicate, the most of its copies.
+/// The entry of an event carries the reminders its notes mention; a merged duplicate, the most of its copies.
 @Test
 internal func entryCountsTheRemindersItsNotesMention() throws {
     let start = Date(timeIntervalSince1970: 1_798_102_800)
@@ -81,8 +81,8 @@ internal func entryCountsTheRemindersItsNotesMention() throws {
 
     let entries = dayEntries(events: events, reminders: [], on: day, today: start, calendar: calendar)
 
-    #expect(Dictionary(uniqueKeysWithValues: entries.map { ($0.title, $0.reminderCount) })
+    #expect(Dictionary(uniqueKeysWithValues: entries.map { ($0.title, $0.linkedReminders.count) })
         == ["Lunch": 0, "Walk": 0, "Review": 2])
     let merged = try #require(entries.first { $0.title == "Review" })
-    #expect(merged.copy(in: "work").reminderCount == 2)
+    #expect(merged.copy(in: "work").linkedReminders == ReminderMention.ids(in: "\(milk)\n\(keys)"))
 }

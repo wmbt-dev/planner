@@ -97,7 +97,7 @@ public struct ReminderDraft: Sendable, Hashable {
     /// due today in Today, tomorrow in Upcoming, else without a date; in a list's page, in that list.
     public init(title: String, in scope: ReminderScope, today: Date, calendar: Calendar) {
         switch scope {
-        case .anytime, .list:
+        case .anytime, .linked, .list:
             self.init(dueDay: nil)
 
         case .today:

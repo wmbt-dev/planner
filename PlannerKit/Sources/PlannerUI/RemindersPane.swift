@@ -9,6 +9,9 @@ internal struct RemindersPane {
     internal var tileScope: ReminderScope?
     /// The page the pages layout shows; `nil` is its index.
     internal var scope: ReminderScope?
+    /// The event the view is narrowed to the linked reminders of, by its title and their
+    /// `ReminderItem.externalID`s; `nil` shows the pages as usual.
+    internal var linked: (event: String, ids: [String])?
     /// Goes up when the "+" button asks for the field for a new reminder, which then takes the focus.
     internal var newReminderAsks = 0
     /// Whether the form for a list is open: a new one, or with `editedListID` that one.

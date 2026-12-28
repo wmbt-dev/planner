@@ -42,6 +42,9 @@ public func reminderGroups(
     case .anytime:
         rows = all.filter { !$0.item.isCompleted && $0.due == nil }
 
+    case .linked(let ids):
+        rows = all.filter { ids.contains($0.item.externalID) }
+
     case .list(let listID):
         rows = sections.first { $0.id == listID }?.rows ?? []
 

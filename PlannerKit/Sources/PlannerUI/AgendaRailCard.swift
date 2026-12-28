@@ -2,7 +2,7 @@ import PlannerCore
 import SwiftUI
 
 /// One timed entry on the agenda rail: title, time and place, Join when its call is near, and in the bottom
-/// right corner how many reminders are linked with it.
+/// right corner how many reminders are linked with it, a button that shows them in the Reminders view.
 internal struct AgendaRailCard: View {
     private static let spacing = 6.0
     private static let horizontalPadding = 10.0
@@ -40,14 +40,19 @@ internal struct AgendaRailCard: View {
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: Self.spacing) {
             EntryDots(colors: item.dots)
-            if let reminders = ReminderMention.label(count: entry.reminderCount) {
+            if let reminders = ReminderMention.label(count: entry.linkedReminders.count) {
                 Spacer(minLength: 0)
-                Label("\(entry.reminderCount)", systemImage: "checklist")
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption)
-                    .foregroundStyle(.primary.opacity(Self.detailOpacity))
-                    .accessibilityLabel("\(reminders) linked")
-                    .help("\(reminders) linked")
+                // A control of its own, outside `EntrySelection`: it does not select the event.
+                Button("\(entry.linkedReminders.count)", systemImage: "checklist") {
+                    model.remindersPane.linked = (entry.title, entry.linkedReminders)
+                    model.remindersPane.isShown = true
+                }
+                .buttonStyle(.plain)
+                .labelStyle(.titleAndIcon)
+                .font(.caption)
+                .foregroundStyle(.primary.opacity(Self.detailOpacity))
+                .accessibilityLabel("Show \(reminders) linked with \(entry.title)")
+                .help("Show the \(reminders) linked with this event")
             }
         }
     }

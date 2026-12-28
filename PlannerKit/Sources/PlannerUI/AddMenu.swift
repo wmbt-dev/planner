@@ -26,7 +26,9 @@ internal struct AddMenu: View {
         Button("New", systemImage: "plus") {
             // Over an open list of reminders the button is for the next reminder: its field takes the focus.
             // shortcut: a list that accepts no changes has no field, so there the button does nothing.
-            if model.remindersPane.isShown, !showsPages || model.remindersPane.scope != nil {
+            // Not over the reminders linked with an event, which have no such field.
+            let pane = model.remindersPane
+            if pane.isShown, pane.linked == nil, !showsPages || pane.scope != nil {
                 model.remindersPane.newReminderAsks += 1
             } else {
                 model.startNew(.event)
