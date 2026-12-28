@@ -10,8 +10,8 @@ open an issue first so nobody builds what will not be merged.
   [Build and run](README.md#build-and-run): tests pass, lint exits 0, both builds succeed.
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org):
   `type(scope): summary`, such as `fix(reminders): keep the cursor in the field`. The types are feat, fix, docs,
-  style, refactor, perf, test, build, ci, chore and revert; the scope is optional. A hook checks it when you
-  commit (`mise exec -- lefthook install` once per clone) and CI checks it on the pull request.
+  style, refactor, perf, test, build, ci, chore and revert; the scope is optional. [cocogitto](https://docs.cocogitto.io) checks it in a hook when you commit (`mise install` and `mise exec -- lefthook install` once per clone)
+  and in CI on the pull request.
 - Do not hand-edit `Planner.xcodeproj`, and leave the team, bundle identifiers and entitlements as they are.
 - Say in the pull request what you verified and what you did not. Running the app touches real calendars and
   reminders, so say if you did not run it.

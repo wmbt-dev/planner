@@ -8,5 +8,5 @@ pre-commit:
 commit-msg:
   commands:
     conventional:
-      # Conventional Commits; CI runs the same script on a pull request's title and commits.
-      run: scripts/check-commit-message.sh {1}
+      # Conventional Commits, checked by cocogitto; CI checks a pull request's title and commits the same way.
+      run: mise exec -- cog verify --ignore-merge-commits --file {1}

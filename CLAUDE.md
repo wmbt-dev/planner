@@ -53,7 +53,7 @@ SwiftLint runs with every rule on, as a pre-commit hook (`mise exec -- lefthook 
 ## Working on an issue
 
 1. Read the issue with `gh issue view <number>`. Open issues are the backlog: `gh issue list`.
-2. Branch from an up-to-date `main`, one branch per issue. Commit messages and pull request titles follow Conventional Commits (`type(scope): summary`); the commit-msg hook and CI both run `scripts/check-commit-message.sh`.
+2. Branch from an up-to-date `main`, one branch per issue. Commit messages and pull request titles follow Conventional Commits (`type(scope): summary`); the commit-msg hook and CI both check it with cocogitto (`cog verify`).
 3. Put logic in `PlannerCore` with tests. Keep EventKit behind `CalendarStore`.
 4. Before opening a pull request: package tests pass, lint exits 0, both builds above succeed.
 5. Open a pull request that says what was verified and what was not, and references the issue. The owner merges.
