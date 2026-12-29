@@ -1,5 +1,5 @@
-# The Homebrew cask of Planner. Not used from here: after a release, copy it to Casks/wombat-planner.rb in
-# wmbt-dev/homebrew-tap with the version and sha256 lines scripts/package.sh printed (docs/updates.md).
+# The Homebrew cask of Planner. Its source is scripts/wombat-planner.rb in wmbt-dev/planner; each release writes it
+# to Casks/wombat-planner.rb in wmbt-dev/homebrew-tap with the version and sha256 of that release.
 cask "wombat-planner" do
   version "1.0"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"

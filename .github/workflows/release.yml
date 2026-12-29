@@ -1,0 +1,135 @@
+name: Release
+
+# The Mac app for download, built here and not on the owner's Mac: scripts/package.sh signs it with Developer ID,
+# has Apple notarize it, signs the Sparkle feed and publishes both; then the Homebrew cask follows. The secrets
+# live in the environment `release`, where the owner can ask to approve each run. See docs/updates.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to release, such as v1.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One release at a time: each run continues the published feed.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # Keep in step with the Xcode the project is built with (docs/testflight.md).
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  release:
+    # A fork has neither the secrets nor the releases.
+    if: github.repository == 'wmbt-dev/planner'
+    runs-on: xcode-27
+    environment: release
+    permissions:
+      # The DMG on the release of the tag, and the feed on the release `feed`.
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # The build number is the number of commits.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # By the rule of Planner/ci_scripts/ci_post_clone.sh: v1.2-alpha.3 is version 1.2.
+      - name: Version from the tag
+        run: |
+          version=$(printf '%s' "$TAG" | sed -nE 's/^v([0-9]+(\.[0-9]+){0,2}).*$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::$TAG is not a version tag."
+            exit 1
+          fi
+          {
+            echo "VERSION=$version"
+            echo "KEYCHAIN=$RUNNER_TEMP/release.keychain-db"
+            echo "SPARKLE_KEY_FILE=$RUNNER_TEMP/sparkle.key"
+            echo "PROFILE=$RUNNER_TEMP/planner-release.provisionprofile"
+          } >> "$GITHUB_ENV"
+
+      # The steps of GitHub's "Sign Xcode applications", with a keychain password made for this run.
+      - name: Keychain, provisioning profile and keys
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.DEVELOPER_ID_PROFILE_BASE64 }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$password" "$KEYCHAIN"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          rm "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$KEYCHAIN" > /dev/null
+          security list-keychain -d user -s "$KEYCHAIN"
+          # notarytool keeps and finds its profile in the default keychain.
+          security default-keychain -d user -s "$KEYCHAIN"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROFILE"
+          for folder in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$folder"
+            cp "$PROFILE" "$folder/"
+          done
+          xcrun notarytool store-credentials planner-notary --apple-id "$NOTARY_APPLE_ID" \
+            --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" > /dev/null
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$SPARKLE_KEY_FILE"
+
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLANNER_PUBLISH: "1"
+          PLANNER_SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+        run: PLANNER_TAG="$TAG" PLANNER_SPARKLE_KEY_FILE="$SPARKLE_KEY_FILE" scripts/package.sh "$VERSION"
+
+      # A pre-release has no cask. Without the token the two lines package.sh printed are the result.
+      - name: Homebrew cask
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          case "$TAG" in
+            *-*) echo "$TAG is a pre-release: the cask stays as it is."; exit 0 ;;
+          esac
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN is not set: put the two lines printed above into the cask by hand."
+            exit 0
+          fi
+          sha=$(shasum -a 256 "dist/prod/Planner-$VERSION.dmg" | cut -d' ' -f1)
+          tap="$RUNNER_TEMP/tap"
+          git clone --quiet "https://x-access-token:$TAP_TOKEN@github.com/wmbt-dev/homebrew-tap.git" "$tap"
+          mkdir -p "$tap/Casks"
+          sed -E -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" \
+            scripts/wombat-planner.rb > "$tap/Casks/wombat-planner.rb"
+          cd "$tap"
+          git add Casks/wombat-planner.rb
+          if git diff --cached --quiet; then
+            echo "The cask already says $VERSION."
+            exit 0
+          fi
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit --quiet -m "wombat-planner $VERSION"
+          git push --quiet origin HEAD
+
+      - name: Remove the keychain, the profile and the key files
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN" || true
+          security default-keychain -d user -s login.keychain-db || true
+          rm -rf "$SPARKLE_KEY_FILE" "$PROFILE" "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/tap" \
+            "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/planner-release.provisionprofile" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/planner-release.provisionprofile"
