@@ -1,42 +1,46 @@
 #!/bin/zsh
 # Builds the Mac app that updates itself (for download outside the App Store), its disk image and its update feed.
-#   scripts/package.sh <version> [prod|dev]        for example: scripts/package.sh 1.1
+#   scripts/package.sh <version>        for example: scripts/package.sh 1.1
+# PLANNER_TAG names the tag when it says more than the version: v1.1-alpha.2, or a nightly-… tag, which makes a
+# build of the nightly channel: the same app with its own feed and its own cask.
 # Publishes nothing by itself: it ends by printing the gh commands that do. The release workflow runs it with
 # PLANNER_PUBLISH=1, PLANNER_TAG, PLANNER_SPARKLE_KEY_FILE and PLANNER_SPARKLE_PUBLIC_KEY. See docs/updates.md.
 set -euo pipefail
 cd "${0:A:h:h}"
 
-usage="usage: scripts/package.sh <version> [prod|dev]"
-version="${1:?$usage}"
-flavour="${2:-prod}"
+version="${1:?usage: scripts/package.sh <version>}"
 if [[ ! "$version" =~ '^[0-9]+(\.[0-9]+){0,2}$' ]]; then
   print -u2 "The version must look like 1.2 or 1.2.3."
   exit 1
 fi
-case "$flavour" in
-  prod) configuration=Release; feed=appcast.xml; name=Planner; tag="v$version"; plist=Planner
-    bundle=me.wmbt.Planner; profile="Planner Developer ID" ;;
-  # The Dev flavour exists once the ReleaseDev configuration of docs/testflight.md is set up.
-  dev) configuration=ReleaseDev; feed=appcast-dev.xml; name=Planner-Dev; tag="dev-v$version"; plist=PlannerDev
-    bundle=me.wmbt.Planner.dev; profile="Planner Dev Developer ID" ;;
-  *) print -u2 "$usage"; exit 1 ;;
-esac
-# The tag whose release gets the image, when it says more than the version: v1.1-alpha.2 builds version 1.1.
-tag="${PLANNER_TAG:-$tag}"
+bundle=me.wmbt.Planner
+profile="Planner Developer ID"
+# The tag whose release gets the image: v1.1-alpha.2 builds version 1.1.
+tag="${PLANNER_TAG:-v$version}"
 if [[ ! "$tag" =~ '^[A-Za-z0-9._-]+$' ]]; then
   print -u2 "The tag '$tag' has characters a tag of ours never has."
   exit 1
+fi
+# A nightly keeps the version of the project, so its image and its cask are named by the tag. Each channel has its
+# own feed, built into the app: a nightly install updates to nightlies, the other to v tags.
+if [[ "$tag" == nightly-* ]]; then
+  channel=nightly; feed=appcast-nightly.xml; image="Planner-$tag"
+  cask="wombat-planner@nightly"; cask_version="${tag#nightly-}"
+else
+  channel=prod; feed=appcast.xml; image="Planner-$version"
+  cask=wombat-planner; cask_version="${tag#v}"
 fi
 
 # Releases and the feed live in this repository. Sparkle fetches them with no login, so the app
 # cannot reach them, and nothing updates, until the repository is public.
 releases=wmbt-dev/planner
 feed_url="https://github.com/$releases/releases/download/feed/$feed"
-# Sparkle compares build numbers, so each release needs a higher one: the number of commits gives that.
+# Sparkle compares build numbers, not versions, so each build of a feed needs a higher one: the number of commits
+# gives that, also to nightlies of one version, since a nightly is tagged only when main has moved.
 build_number=$(git rev-list --count HEAD)
 derived="$PWD/build/package"
 tools="$derived/SourcePackages/artifacts/sparkle/Sparkle/bin"
-out="$PWD/dist/$flavour"
+out="$PWD/dist/$channel"
 project=(-project Planner/Planner.xcodeproj -scheme Planner -derivedDataPath "$derived"
   # Without this, SwiftPM asks the login Keychain for a GitHub password before it downloads Sparkle.
   -packageAuthorizationProvider netrc)
@@ -91,7 +95,7 @@ fi
 # Sparkle's installer needs these two sandbox exceptions; only this build gets them.
 entitlements="$derived/SelfUpdating.entitlements"
 exception=com.apple.security.temporary-exception.mach-lookup.global-name
-cp "Planner/Planner/$plist.entitlements" "$entitlements"
+cp Planner/Planner/Planner.entitlements "$entitlements"
 /usr/libexec/PlistBuddy -c "Add :$exception array" \
   -c "Add :$exception:0 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spks" \
   -c "Add :$exception:1 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spki" "$entitlements"
@@ -110,7 +114,7 @@ if [[ "$method" == developer-id ]]; then
 fi
 
 rm -rf "$derived/Planner.xcarchive" "$derived/export"
-xcodebuild archive $project -configuration "$configuration" -destination generic/platform=macOS \
+xcodebuild archive $project -configuration Release -destination generic/platform=macOS \
   -archivePath "$derived/Planner.xcarchive" \
   MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build_number" \
   PLANNER_ENTITLEMENTS="$entitlements" PLANNER_UPDATE_FEED="$feed_url" PLANNER_UPDATE_KEY="$public_key" $signing
@@ -137,9 +141,9 @@ trap 'rm -rf -- "$stage"' EXIT
 ditto "$apps[1]" "$stage/${apps[1]:t}"
 ln -s /Applications "$stage/Applications"
 mkdir -p "$out"
-dmg="$out/$name-$version.dmg"
+dmg="$out/$image.dmg"
 rm -f "$dmg"
-hdiutil create -volname "$name" -fs APFS -format ULFO -srcfolder "$stage" "$dmg"
+hdiutil create -volname Planner -fs APFS -format ULFO -srcfolder "$stage" "$dmg"
 hdiutil verify "$dmg"
 
 if [[ -n "$notary" ]]; then
@@ -149,10 +153,10 @@ else
   print -u2 "Not notarized: PLANNER_NOTARY_PROFILE is empty. Fine for your own Macs, not for other people."
 fi
 
-# The notes of this version from CHANGELOG.md, beside the image, go into the feed; the feed continues from the
-# published one.
-notes="$out/$name-$version.md"
-sh Planner/ci_scripts/release_notes.sh CHANGELOG.md "v$version" > "$notes"
+# The notes of this build from CHANGELOG.md (a nightly gets Unreleased), beside the image, go into the feed; the
+# feed continues from the published one.
+notes="$out/$image.md"
+sh Planner/ci_scripts/release_notes.sh CHANGELOG.md "$tag" > "$notes"
 if [[ -s "$notes" ]]; then
   release_notes=(--notes-file "$notes")
 else
@@ -187,8 +191,6 @@ else
   print "    ${(@q-)create}"
   print "  ${(@q-)upload_feed}"
 fi
-if [[ "$flavour" == prod && "$tag" != *-* ]]; then
-  print "The lines of this release for Casks/wombat-planner.rb in wmbt-dev/homebrew-tap:"
-  print "  version \"$version\""
-  print "  sha256 \"$(shasum -a 256 "$dmg" | cut -d' ' -f1)\""
-fi
+print "The lines of this release for Casks/$cask.rb in wmbt-dev/homebrew-tap:"
+print "  version \"$cask_version\""
+print "  sha256 \"$(shasum -a 256 "$dmg" | cut -d' ' -f1)\""
