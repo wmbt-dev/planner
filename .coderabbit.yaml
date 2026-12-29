@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Every setting that differs from CodeRabbit's defaults. The dashboard is not read.
+reviews:
+  auto_approvals:
+    enabled: true
+    min_blocking_severity: major
+    approve_on_skipped_review: true
+    max_merge_risk: moderate
+    max_security_risk: low

@@ -1,8 +1,8 @@
 import PlannerCore
 import SwiftUI
 
-/// The menu of an entry (Join Call, Hide / Unhide, Mute / Unmute, Copy, Delete) and its drag source, shared by
-/// blocks and chips.
+/// The menu of an entry (Join Call, Hide / Unhide, Mute / Unmute, Copy, Delete), its drag source and, on an
+/// event, the drop of a reminder that links the two; shared by blocks and chips.
 /// System drag and drop, not a `DragGesture`: on iOS it shares the long press with the menu and leaves scrolling alone.
 internal struct EntryActions: ViewModifier {
     internal let entry: TimelineEntry
@@ -30,6 +30,7 @@ internal struct EntryActions: ViewModifier {
                     Task { await model.delete(entry.id) }
                 }
             }
+            .modifier(MentionDrop(entry: entry, model: model))
             .draggable(String.self, id: \.self, item: entry.id)
             .dragConfiguration(DragConfiguration(allowMove: true))
             .onDragSessionUpdated { session in

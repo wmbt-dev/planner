@@ -24,6 +24,8 @@ private func item(_ id: String, day: Int? = nil, list: String = "inbox", isCompl
         ["overdue: yesterday", "today: today", "upcoming: tomorrow, next-week", "noDate: undated", "completed: done"]
     ),
     (.list("gone"), []),
+    // The reminders linked with an event, from every list and completed too; one that is gone is left out.
+    (.linked(["today-home", "done", "gone"]), ["today: today-home", "completed: done"]),
 ])
 internal func pagesGroupTheirRemindersUnderHeadings(scope: ReminderScope, expected: [String]) throws {
     var calendar = Calendar(identifier: .gregorian)

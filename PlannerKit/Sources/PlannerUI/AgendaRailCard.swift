@@ -1,7 +1,8 @@
 import PlannerCore
 import SwiftUI
 
-/// One timed entry on the agenda rail: title, time and place, Join when its call is near.
+/// One timed entry on the agenda rail: title, time and place, Join when its call is near, and in the bottom
+/// right corner how many reminders are linked with it, a button that shows them in the Reminders view.
 internal struct AgendaRailCard: View {
     private static let spacing = 6.0
     private static let horizontalPadding = 10.0
@@ -34,6 +35,30 @@ internal struct AgendaRailCard: View {
         return Text("\(item.detail) · \(symbol) \(service)")
     }
 
+    /// A column of its own at the trailing edge, so nothing of it can lie over the text or the Join button: the
+    /// calendar dots at the top, the linked reminders at the bottom of the card.
+    private var trailing: some View {
+        VStack(alignment: .trailing, spacing: Self.spacing) {
+            EntryDots(colors: item.dots)
+            if let reminders = ReminderMention.label(count: entry.linkedReminders.count) {
+                Spacer(minLength: 0)
+                // A control of its own, outside `EntrySelection`: it does not select the event.
+                Button("\(entry.linkedReminders.count)", systemImage: "checklist") {
+                    model.remindersPane.linked = (entry.title, entry.linkedReminders)
+                    model.remindersPane.isShown = true
+                    // Details that are open would lie over the panel.
+                    model.selectedEntryID = nil
+                }
+                .buttonStyle(.plain)
+                .labelStyle(.titleAndIcon)
+                .font(.caption)
+                .foregroundStyle(.primary.opacity(Self.detailOpacity))
+                .accessibilityLabel("Show \(reminders) linked with \(entry.title)")
+                .help("Show the \(reminders) linked with this event")
+            }
+        }
+    }
+
     internal var body: some View {
         HStack(alignment: .top, spacing: Self.spacing) {
             if entry.kind == .reminder {
@@ -57,7 +82,7 @@ internal struct AgendaRailCard: View {
                     .controlSize(.small)
                 }
             }
-            EntryDots(colors: item.dots)
+            trailing
         }
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)

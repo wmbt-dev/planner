@@ -2,5 +2,7 @@
 PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner
 PRODUCT_NAME = Planner
 INFOPLIST_KEY_CFBundleDisplayName = Planner
+// The scheme of the links that open the app, read by Info.plist; keep it equal to DayLink.scheme in PlannerCore.
+PLANNER_URL_SCHEME = planner
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 CODE_SIGN_ENTITLEMENTS = Planner/Planner.entitlements

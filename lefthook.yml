@@ -4,3 +4,9 @@ pre-commit:
       glob: "*.swift"
       # shortcut: lints the whole repo so the hook matches CI exactly; switch to {staged_files} when this gets slow.
       run: mise exec -- swiftlint lint --strict --quiet
+
+commit-msg:
+  commands:
+    conventional:
+      # Conventional Commits, checked by cocogitto; CI checks a pull request's title and commits the same way.
+      run: mise exec -- cog verify --ignore-merge-commits --file {1}

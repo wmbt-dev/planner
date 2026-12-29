@@ -62,6 +62,7 @@ private func absorb(_ copy: TimelineEntry, into entry: inout TimelineEntry) {
     entry.location = entry.location ?? copy.location
     entry.needsAnswer = entry.needsAnswer || copy.needsAnswer
     entry.isRepeating = entry.isRepeating || copy.isRepeating
+    entry.linkedReminders += copy.linkedReminders.filter { !entry.linkedReminders.contains($0) }
     entry.answerCalendarID = entry.answerCalendarID ?? copy.answerCalendarID
     if entry.callURL == nil {
         entry.joinService = copy.joinService
@@ -90,6 +91,7 @@ private func entry(for event: EventSnapshot, on day: DateInterval, calendar: Cal
     made.answerCalendarID = event.needsAnswer ? event.calendarID : nil
     made.stableID = event.stableID
     made.isRepeating = event.isRepeating
+    made.linkedReminders = ReminderMention.ids(in: event.notes ?? "")
     return made
 }
 

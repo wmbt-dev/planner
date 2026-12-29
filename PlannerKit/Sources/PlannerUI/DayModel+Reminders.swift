@@ -20,6 +20,43 @@ extension DayModel {
         reminderLists.lazy.flatMap(\.rows).first { $0.id == reminderID }
     }
 
+    /// The list `listID` as Markdown, in the order `sort` shows it, with its completed reminders or without, and
+    /// `withDetails` with the due date, URL and notes of each. It only reads: the completed ones and the
+    /// details come from Reminders.
+    internal func markdown(
+        ofList listID: String,
+        includingCompleted: Bool,
+        withDetails: Bool,
+        sort: ReminderSort
+    ) async -> String? {
+        guard let list = calendars.first(where: { $0.id == listID }) else {
+            return nil
+        }
+        var items = remindersPane.items
+        // Read anew: just after Show Completed is switched on, the reminders in hand are still only the open ones.
+        if includingCompleted, let store, showsRealData {
+            items = await store.allReminders(includingCompleted: true)
+        }
+        let sections = reminderSections(
+            items,
+            lists: [list],
+            showsCompleted: includingCompleted,
+            today: .now,
+            calendar: .current
+        )
+        let groups = reminderGroups(sections, scope: .list(listID), sort: sort, today: .now, calendar: .current)
+        let rows = groups.flatMap(\.rows)
+        var details: [String: ReminderDraft] = [:]
+        for row in rows where withDetails {
+            // Not `details(of:)`: for fixtures that one falls back to the day on screen as the due day.
+            details[row.id] = ReminderDraft(due: row.item.due)
+            if showsRealData, case .reminder(let stored) = await store?.details(of: row.entry)?.draft {
+                details[row.id] = stored
+            }
+        }
+        return ReminderMarkdown.text(listName: list.name, reminders: rows.map(\.item), details: details)
+    }
+
     /// The day the details pane names for `entry`: the one on screen, or for one of the Reminders view its due
     /// day, if any.
     internal func detailDay(of entry: TimelineEntry) -> Date? {

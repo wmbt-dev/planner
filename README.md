@@ -86,6 +86,7 @@ There is no server of ours, no account, no analytics and no tracking. What leave
 
 - [docs/testflight.md](docs/testflight.md): how the owner's two TestFlight versions (Planner and Planner Dev)
   are built by Xcode Cloud. It is a record of one setup, not a guide you need to follow.
+- [CHANGELOG.md](CHANGELOG.md): what changed, version by version; the app shows it as "What's New".
 - [design/](design): mock-ups and icon concepts. The data in them is made up.
 - [CLAUDE.md](CLAUDE.md): the working rules for coding agents; most of this code was written by them and
   reviewed by the owner.

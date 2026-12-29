@@ -38,3 +38,6 @@ research/
 .claude/settings.local.json
 .vscode/
 .idea/
+
+# Written by ci_post_xcodebuild.sh in Xcode Cloud, from CHANGELOG.md
+Planner/TestFlight/
