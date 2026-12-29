@@ -3,3 +3,5 @@
 PRODUCT_BUNDLE_IDENTIFIER = me.wmbt.Planner.dev.Widgets
 INFOPLIST_KEY_CFBundleDisplayName = Planner Dev
 CODE_SIGN_ENTITLEMENTS = PlannerWidgetsExtensionDev.entitlements
+// The Mac app has no widgets, but its archive still asks for their signing: scripts/package.sh turns that off.
+CODE_SIGNING_ALLOWED = $(PLANNER_WIDGETS_SIGNING:default=YES)

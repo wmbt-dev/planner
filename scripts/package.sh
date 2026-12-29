@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Builds the Mac app that updates itself (for download outside the App Store), its disk image and its update feed.
 #   scripts/package.sh <version> [prod|dev]        for example: scripts/package.sh 1.1
-# Publishes nothing: it ends by printing the two gh commands that do. The whole procedure is in docs/updates.md.
+# Publishes nothing by itself: it ends by printing the gh commands that do. The release workflow runs it with
+# PLANNER_PUBLISH=1, PLANNER_TAG, PLANNER_SPARKLE_KEY_FILE and PLANNER_SPARKLE_PUBLIC_KEY. See docs/updates.md.
 set -euo pipefail
 cd "${0:A:h:h}"
 
@@ -13,11 +14,19 @@ if [[ ! "$version" =~ '^[0-9]+(\.[0-9]+){0,2}$' ]]; then
   exit 1
 fi
 case "$flavour" in
-  prod) configuration=Release; feed=appcast.xml; name=Planner; tag="v$version"; plist=Planner ;;
+  prod) configuration=Release; feed=appcast.xml; name=Planner; tag="v$version"; plist=Planner
+    bundle=me.wmbt.Planner; profile="Planner Developer ID" ;;
   # The Dev flavour exists once the ReleaseDev configuration of docs/testflight.md is set up.
-  dev) configuration=ReleaseDev; feed=appcast-dev.xml; name=Planner-Dev; tag="dev-v$version"; plist=PlannerDev ;;
+  dev) configuration=ReleaseDev; feed=appcast-dev.xml; name=Planner-Dev; tag="dev-v$version"; plist=PlannerDev
+    bundle=me.wmbt.Planner.dev; profile="Planner Dev Developer ID" ;;
   *) print -u2 "$usage"; exit 1 ;;
 esac
+# The tag whose release gets the image, when it says more than the version: v1.1-alpha.2 builds version 1.1.
+tag="${PLANNER_TAG:-$tag}"
+if [[ ! "$tag" =~ '^[A-Za-z0-9._-]+$' ]]; then
+  print -u2 "The tag '$tag' has characters a tag of ours never has."
+  exit 1
+fi
 
 # Releases and the feed live in this repository. Sparkle fetches them with no login, so the app
 # cannot reach them, and nothing updates, until the repository is public.
@@ -42,15 +51,37 @@ method="${PLANNER_EXPORT_METHOD:-developer-id}"
 notary="${PLANNER_NOTARY_PROFILE-planner-notary}"
 missing=()
 identities=$(security find-identity -v -p codesigning)
-if [[ "$method" == developer-id && "$identities" != *'"Developer ID Application:'* ]]; then
-  missing+=('a "Developer ID Application" certificate in the Keychain')
+if [[ "$method" == developer-id ]]; then
+  if [[ "$identities" != *'"Developer ID Application:'* ]]; then
+    missing+=('a "Developer ID Application" certificate in the Keychain')
+  fi
+  installed=
+  for file in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile(N); do
+    if [[ "$(security cms -D -i "$file" 2>/dev/null)" == *"<string>$profile</string>"* ]]; then
+      installed=1
+    fi
+  done
+  if [[ -z "$installed" ]]; then
+    missing+=("the Developer ID provisioning profile named \"$profile\"")
+  fi
 fi
 if [[ -n "$notary" ]] && ! xcrun notarytool history --keychain-profile "$notary" &>/dev/null; then
   missing+=("the notarization profile \"$notary\", or Apple's answer to it")
 fi
-# The public half of the update key. The private half never leaves the login Keychain.
-if ! public_key=$("$tools/generate_keys" -p 2>/dev/null); then
+# The public half of the update key. The private half never leaves the login Keychain; the release workflow,
+# which has no login Keychain, gives it as a file and the public half beside it.
+sparkle_key=()
+if [[ -n "${PLANNER_SPARKLE_KEY_FILE:-}" ]]; then
+  sparkle_key=(--ed-key-file "$PLANNER_SPARKLE_KEY_FILE")
+  public_key="${${PLANNER_SPARKLE_PUBLIC_KEY:-}//[[:space:]]/}"
+  if [[ ! -s "$PLANNER_SPARKLE_KEY_FILE" || -z "$public_key" ]]; then
+    missing+=("the Sparkle key file of PLANNER_SPARKLE_KEY_FILE or its public half, PLANNER_SPARKLE_PUBLIC_KEY")
+  fi
+elif ! public_key=$("$tools/generate_keys" -p 2>/dev/null); then
   missing+=("the Sparkle signing key in the login Keychain (create it: $tools/generate_keys)")
+fi
+if [[ -n "${PLANNER_PUBLISH:-}" ]] && ! gh release view feed --repo "$releases" &>/dev/null; then
+  missing+=("the release \"feed\" of $releases, or the right to see it")
 fi
 if (( ${#missing} )); then
   print -u2 "Cannot package, missing: ${(j:; :)missing}. See docs/updates.md, Once."
@@ -65,17 +96,31 @@ cp "Planner/Planner/$plist.entitlements" "$entitlements"
   -c "Add :$exception:0 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spks" \
   -c "Add :$exception:1 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spki" "$entitlements"
 
+# Developer ID signing is by hand, with the installed profile: a CI runner has no Xcode account to sign automatically.
+# The style is set on the targets, so it cannot go through the xcconfig files as the other three do. The Mac app
+# has no widgets in it, yet the archive would ask for their profile too.
+signing=()
+export_signing=
+if [[ "$method" == developer-id ]]; then
+  signing=(CODE_SIGN_STYLE=Manual PLANNER_SIGN_IDENTITY="Developer ID Application" PLANNER_PROFILE="$profile"
+    PLANNER_WIDGETS_SIGNING=NO)
+  export_signing="<key>signingStyle</key><string>manual</string>
+<key>signingCertificate</key><string>Developer ID Application</string>
+<key>provisioningProfiles</key><dict><key>$bundle</key><string>$profile</string></dict>"
+fi
+
 rm -rf "$derived/Planner.xcarchive" "$derived/export"
 xcodebuild archive $project -configuration "$configuration" -destination generic/platform=macOS \
   -archivePath "$derived/Planner.xcarchive" \
   MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build_number" \
-  CODE_SIGN_ENTITLEMENTS="$entitlements" PLANNER_UPDATE_FEED="$feed_url" PLANNER_UPDATE_KEY="$public_key"
+  PLANNER_ENTITLEMENTS="$entitlements" PLANNER_UPDATE_FEED="$feed_url" PLANNER_UPDATE_KEY="$public_key" $signing
 
 # Xcode's export signs Sparkle's helpers too; signing them by hand, or with --deep, breaks the sandbox.
 cat > "$derived/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>method</key><string>$method</string></dict></plist>
+<plist version="1.0"><dict><key>method</key><string>$method</string>
+$export_signing</dict></plist>
 PLIST
 xcodebuild -exportArchive -archivePath "$derived/Planner.xcarchive" -exportPath "$derived/export" \
   -exportOptionsPlist "$derived/export.plist"
@@ -109,22 +154,41 @@ fi
 notes="$out/$name-$version.md"
 sh Planner/ci_scripts/release_notes.sh CHANGELOG.md "v$version" > "$notes"
 if [[ -s "$notes" ]]; then
-  notes_flag="--notes-file '$notes'"
+  release_notes=(--notes-file "$notes")
 else
   rm -f "$notes"
-  notes_flag=--generate-notes
+  release_notes=(--generate-notes)
 fi
 curl -fsSL "$feed_url" -o "$out/$feed" || print -u2 "No published feed yet at $feed_url: starting a new one."
 "$tools/generate_appcast" --download-url-prefix "https://github.com/$releases/releases/download/$tag/" \
-  --embed-release-notes --maximum-deltas 0 -o "$out/$feed" "$out"
+  --embed-release-notes --maximum-deltas 0 $sparkle_key -o "$out/$feed" "$out"
+# A private key that is not the pair of the app's public key leaves the entry unsigned, without an error.
+if (( $(grep -c '<enclosure ' "$out/$feed") != $(grep -c 'sparkle:edSignature=' "$out/$feed") )); then
+  print -u2 "$out/$feed has an update without a signature: the Sparkle key is not the pair of the app's public key."
+  exit 1
+fi
 
-print "Built $dmg (version $version, build $build_number) and $out/$feed. To publish:"
-# Xcode Cloud has made the release already when the tag was pushed first (docs/updates.md); then the image joins it.
-print "  gh release upload $tag '$dmg' --repo $releases ||"
-print "    gh release create $tag '$dmg' --repo $releases --title '$name $version' $notes_flag"
-print "  gh release upload feed '$out/$feed' --repo $releases --clobber"
-if [[ "$flavour" == prod ]]; then
-  print "Then, in Casks/wombat-planner.rb of wmbt-dev/homebrew-tap (a copy of scripts/wombat-planner.rb):"
+# Xcode Cloud makes the release of the same tag too, before or after: the image joins it, or makes it, or joins
+# the one made in between.
+upload=(gh release upload "$tag" "$dmg" --repo "$releases" --clobber)
+create=(gh release create "$tag" "$dmg" --repo "$releases" --title "$tag" --verify-tag $release_notes)
+if [[ "$tag" == *-* ]]; then
+  create+=(--prerelease)
+fi
+upload_feed=(gh release upload feed "$out/$feed" --repo "$releases" --clobber)
+print "Built $dmg (version $version, build $build_number) and $out/$feed."
+if [[ -n "${PLANNER_PUBLISH:-}" ]]; then
+  $upload || $create || $upload
+  $upload_feed
+  print "Published on the release $tag and in the feed."
+else
+  print "To publish:"
+  print "  ${(@q-)upload} ||"
+  print "    ${(@q-)create}"
+  print "  ${(@q-)upload_feed}"
+fi
+if [[ "$flavour" == prod && "$tag" != *-* ]]; then
+  print "The lines of this release for Casks/wombat-planner.rb in wmbt-dev/homebrew-tap:"
   print "  version \"$version\""
   print "  sha256 \"$(shasum -a 256 "$dmg" | cut -d' ' -f1)\""
 fi
