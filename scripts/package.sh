@@ -4,7 +4,8 @@
 # PLANNER_TAG names the tag when it says more than the version: v1.1-alpha.2, or a nightly-… tag, which makes a
 # build of the nightly channel: the same app with its own feed and its own cask.
 # Publishes nothing by itself: it ends by printing the gh commands that do. The release workflow runs it with
-# PLANNER_PUBLISH=1, PLANNER_TAG, PLANNER_SPARKLE_KEY_FILE and PLANNER_SPARKLE_PUBLIC_KEY. See docs/updates.md.
+# PLANNER_PUBLISH=1 (no other value publishes), PLANNER_TAG, PLANNER_SPARKLE_KEY_FILE and PLANNER_SPARKLE_PUBLIC_KEY.
+# See docs/updates.md.
 set -euo pipefail
 cd "${0:A:h:h}"
 
@@ -51,6 +52,8 @@ xcodebuild -resolvePackageDependencies $project
 
 # Stop before the slow part, naming in one line everything the owner has not set up yet (docs/updates.md, Once).
 method="${PLANNER_EXPORT_METHOD:-developer-id}"
+publish="${PLANNER_PUBLISH:-}"
+published=
 # Set PLANNER_NOTARY_PROFILE to nothing to skip notarization, for your own Macs only.
 notary="${PLANNER_NOTARY_PROFILE-planner-notary}"
 missing=()
@@ -84,7 +87,7 @@ if [[ -n "${PLANNER_SPARKLE_KEY_FILE:-}" ]]; then
 elif ! public_key=$("$tools/generate_keys" -p 2>/dev/null); then
   missing+=("the Sparkle signing key in the login Keychain (create it: $tools/generate_keys)")
 fi
-if [[ -n "${PLANNER_PUBLISH:-}" ]] && ! gh release view feed --repo "$releases" &>/dev/null; then
+if [[ "$publish" == 1 ]] && ! gh release view feed --repo "$releases" &>/dev/null; then
   missing+=("the release \"feed\" of $releases, or the right to see it")
 fi
 if (( ${#missing} )); then
@@ -92,65 +95,77 @@ if (( ${#missing} )); then
   exit 1
 fi
 
-# Sparkle's installer needs these two sandbox exceptions; only this build gets them.
-entitlements="$derived/SelfUpdating.entitlements"
-exception=com.apple.security.temporary-exception.mach-lookup.global-name
-cp Planner/Planner/Planner.entitlements "$entitlements"
-/usr/libexec/PlistBuddy -c "Add :$exception array" \
-  -c "Add :$exception:0 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spks" \
-  -c "Add :$exception:1 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spki" "$entitlements"
+# Archives, exports, packs and notarizes $dmg.
+build_image() {
+  # Sparkle's installer needs these two sandbox exceptions; only this build gets them.
+  entitlements="$derived/SelfUpdating.entitlements"
+  exception=com.apple.security.temporary-exception.mach-lookup.global-name
+  cp Planner/Planner/Planner.entitlements "$entitlements"
+  /usr/libexec/PlistBuddy -c "Add :$exception array" \
+    -c "Add :$exception:0 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spks" \
+    -c "Add :$exception:1 string \$(PRODUCT_BUNDLE_IDENTIFIER)-spki" "$entitlements"
 
-# Developer ID signing is by hand, with the installed profile: a CI runner has no Xcode account to sign automatically.
-# The style is set on the targets, so it cannot go through the xcconfig files as the other three do. The Mac app
-# has no widgets in it, yet the archive would ask for their profile too.
-signing=()
-export_signing=
-if [[ "$method" == developer-id ]]; then
-  signing=(CODE_SIGN_STYLE=Manual PLANNER_SIGN_IDENTITY="Developer ID Application" PLANNER_PROFILE="$profile"
-    PLANNER_WIDGETS_SIGNING=NO)
-  export_signing="<key>signingStyle</key><string>manual</string>
-<key>signingCertificate</key><string>Developer ID Application</string>
-<key>provisioningProfiles</key><dict><key>$bundle</key><string>$profile</string></dict>"
-fi
+  # Developer ID signing is by hand, with the installed profile: a CI runner has no Xcode account to sign automatically.
+  # The style is set on the targets, so it cannot go through the xcconfig files as the other three do. The Mac app
+  # has no widgets in it, yet the archive would ask for their profile too.
+  signing=()
+  export_signing=
+  if [[ "$method" == developer-id ]]; then
+    signing=(CODE_SIGN_STYLE=Manual PLANNER_SIGN_IDENTITY="Developer ID Application" PLANNER_PROFILE="$profile"
+      PLANNER_WIDGETS_SIGNING=NO)
+    export_signing="<key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Developer ID Application</string>
+  <key>provisioningProfiles</key><dict><key>$bundle</key><string>$profile</string></dict>"
+  fi
 
-rm -rf "$derived/Planner.xcarchive" "$derived/export"
-xcodebuild archive $project -configuration Release -destination generic/platform=macOS \
-  -archivePath "$derived/Planner.xcarchive" \
-  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build_number" \
-  PLANNER_ENTITLEMENTS="$entitlements" PLANNER_UPDATE_FEED="$feed_url" PLANNER_UPDATE_KEY="$public_key" $signing
+  rm -rf "$derived/Planner.xcarchive" "$derived/export"
+  xcodebuild archive $project -configuration Release -destination generic/platform=macOS \
+    -archivePath "$derived/Planner.xcarchive" \
+    MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build_number" \
+    PLANNER_ENTITLEMENTS="$entitlements" PLANNER_UPDATE_FEED="$feed_url" PLANNER_UPDATE_KEY="$public_key" $signing
 
-# Xcode's export signs Sparkle's helpers too; signing them by hand, or with --deep, breaks the sandbox.
-cat > "$derived/export.plist" <<PLIST
+  # Xcode's export signs Sparkle's helpers too; signing them by hand, or with --deep, breaks the sandbox.
+  cat > "$derived/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>method</key><string>$method</string>
 $export_signing</dict></plist>
 PLIST
-xcodebuild -exportArchive -archivePath "$derived/Planner.xcarchive" -exportPath "$derived/export" \
-  -exportOptionsPlist "$derived/export.plist"
-apps=("$derived"/export/*.app(N))
-if (( ${#apps} != 1 )); then
-  print -u2 "Expected one exported app in $derived/export."
-  exit 1
-fi
-codesign --verify --strict "$apps[1]"
+  xcodebuild -exportArchive -archivePath "$derived/Planner.xcarchive" -exportPath "$derived/export" \
+    -exportOptionsPlist "$derived/export.plist"
+  apps=("$derived"/export/*.app(N))
+  if (( ${#apps} != 1 )); then
+    print -u2 "Expected one exported app in $derived/export."
+    exit 1
+  fi
+  codesign --verify --strict "$apps[1]"
 
-# The disk image is both the first download and the update Sparkle installs.
-stage=$(mktemp -d "$derived/dmg.XXXXXX")
-trap 'rm -rf -- "$stage"' EXIT
-ditto "$apps[1]" "$stage/${apps[1]:t}"
-ln -s /Applications "$stage/Applications"
-mkdir -p "$out"
+  # The disk image is both the first download and the update Sparkle installs.
+  stage=$(mktemp -d "$derived/dmg.XXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+  ditto "$apps[1]" "$stage/${apps[1]:t}"
+  ln -s /Applications "$stage/Applications"
+  hdiutil create -volname Planner -fs APFS -format ULFO -srcfolder "$stage" "$dmg"
+  hdiutil verify "$dmg"
+
+  if [[ -n "$notary" ]]; then
+    xcrun notarytool submit "$dmg" --keychain-profile "$notary" --wait
+    xcrun stapler staple "$dmg"
+  else
+    print -u2 "Not notarized: PLANNER_NOTARY_PROFILE is empty. Fine for your own Macs, not for other people."
+  fi
+}
+
+# Only the image of this run is in $out, so the feed gives its address to no other. An image that is published is
+# never replaced, since the feed and the cask name its bytes: a run for the same tag continues from it.
 dmg="$out/$image.dmg"
-rm -f "$dmg"
-hdiutil create -volname Planner -fs APFS -format ULFO -srcfolder "$stage" "$dmg"
-hdiutil verify "$dmg"
-
-if [[ -n "$notary" ]]; then
-  xcrun notarytool submit "$dmg" --keychain-profile "$notary" --wait
-  xcrun stapler staple "$dmg"
+rm -rf "$out"
+mkdir -p "$out"
+if [[ "$publish" == 1 ]] && gh release download "$tag" --repo "$releases" --pattern "$image.dmg" --dir "$out" &>/dev/null; then
+  print "$image.dmg is already on the release $tag: kept as it is."
+  published=1
 else
-  print -u2 "Not notarized: PLANNER_NOTARY_PROFILE is empty. Fine for your own Macs, not for other people."
+  build_image
 fi
 
 # The notes of this build from CHANGELOG.md (a nightly gets Unreleased), beside the image, go into the feed; the
@@ -174,15 +189,15 @@ fi
 
 # Xcode Cloud makes the release of the same tag too, before or after: the image joins it, or makes it, or joins
 # the one made in between.
-upload=(gh release upload "$tag" "$dmg" --repo "$releases" --clobber)
+upload=(gh release upload "$tag" "$dmg" --repo "$releases")
 create=(gh release create "$tag" "$dmg" --repo "$releases" --title "$tag" --verify-tag $release_notes)
 if [[ "$tag" == *-* ]]; then
   create+=(--prerelease)
 fi
 upload_feed=(gh release upload feed "$out/$feed" --repo "$releases" --clobber)
 print "Built $dmg (version $version, build $build_number) and $out/$feed."
-if [[ -n "${PLANNER_PUBLISH:-}" ]]; then
-  $upload || $create || $upload
+if [[ "$publish" == 1 ]]; then
+  [[ -n "$published" ]] || $upload || $create || $upload
   $upload_feed
   print "Published on the release $tag and in the feed."
 else

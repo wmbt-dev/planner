@@ -28,11 +28,14 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git ls-remote --tags origin 'nightly-*' | grep -q "^$(git rev-parse HEAD)"; then
+          tag=$(git ls-remote --tags origin 'nightly-*' | grep "^$(git rev-parse HEAD)" | sed 's|.*refs/tags/||' | head -n 1)
+          if [ -z "$tag" ]; then
+            tag="nightly-$(date -u +%Y%m%d-%H%M)"
+            git tag "$tag"
+            git push origin "$tag"
+          # The tag is there but its download is not: the Release workflow was not started, or failed.
+          elif gh release view "$tag" --json assets --jq '.assets[].name' | grep -q '\.dmg$'; then
             echo "main has not moved since the last nightly tag."
             exit 0
           fi
-          tag="nightly-$(date -u +%Y%m%d-%H%M)"
-          git tag "$tag"
-          git push origin "$tag"
           gh workflow run release.yml -f tag="$tag"

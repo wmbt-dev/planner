@@ -91,7 +91,7 @@ Nothing needs changing in Xcode. `scripts/package.sh` stops at its start with on
 
 1. In `CHANGELOG.md`, give the lines under `## Unreleased` the heading of the version, `## 1.1`, and commit to `main` ([testflight.md](testflight.md), "Releasing a version"). The update window shows that section.
 2. `git tag v1.1 && git push origin v1.1`.
-3. GitHub > Actions > Release > the run that waits > Review deployments > approve. The run signs with Developer ID, has Apple notarize the DMG, puts it on the release `v1.1`, replaces the feed, and writes `Casks/wombat-planner.rb` in `wmbt-dev/homebrew-tap` when it has the token. A nightly needs nothing from you but that approval. To release a tag again, or one pushed before the workflow existed: Actions > Release > Run workflow, with the tag.
+3. GitHub > Actions > Release > the run that waits > Review deployments > approve. The run signs with Developer ID, has Apple notarize the DMG, puts it on the release `v1.1`, replaces the feed, and writes `Casks/wombat-planner.rb` in `wmbt-dev/homebrew-tap` when it has the token. A nightly needs nothing from you but that approval. To release a tag again, or one pushed before the workflow existed: Actions > Release > Run workflow, with the tag. A DMG that is already on the release is never replaced: the run takes it as it is and finishes the feed and the cask from it.
 4. Download the DMG from the release, open it and try the app. The update is live from the moment the feed is replaced.
 
 ### On your Mac instead
@@ -99,7 +99,7 @@ Nothing needs changing in Xcode. `scripts/package.sh` stops at its start with on
 The fallback when the workflow cannot run, with steps 1 to 5 of "Once" done:
 
 1. On the commit of the tag: `scripts/package.sh 1.1` (for a pre-release: `PLANNER_TAG=v1.1-alpha.2 scripts/package.sh 1.1`; for a nightly: `PLANNER_TAG=nightly-20270101-0530 scripts/package.sh 1.1`, with the version of the project, into `dist/nightly`). The result is `dist/prod/Planner-1.1.dmg` and `dist/prod/appcast.xml`, the published feed with the new version added.
-2. `xcrun stapler validate dist/prod/Planner-1.1.dmg`, then open it and try the app.
+2. `xcrun stapler validate` on the DMG the script's last lines name (`dist/prod/Planner-1.1.dmg`, or `dist/nightly/Planner-nightly-20270101-0530.dmg` for a nightly), then open that one and try the app.
 3. Run the `gh` commands the script printed, and put the `version` and `sha256` lines it printed into the cask it names, in `Casks/` of `wmbt-dev/homebrew-tap` (the files are `scripts/wombat-planner.rb` and `scripts/wombat-planner@nightly.rb` here).
 
 For your own Macs only, without a Developer ID: `PLANNER_EXPORT_METHOD=debugging PLANNER_NOTARY_PROFILE= scripts/package.sh 1.1` signs with Apple Development and skips notarization.
