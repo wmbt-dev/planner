@@ -217,7 +217,7 @@ Done once, on 2026-12-27; kept for the day a product has to be made again. A pro
 
 Both products are called "Planner" in App Store Connect, after the target, and cannot be renamed; **View App** on a product's page shows which app it belongs to. Manage Dev from Apps > the Dev app > Xcode Cloud: Xcode shows only the product of the committed manifest, which is prod.
 
-**Nightly.** `.github/workflows/nightly.yml` tags `main` as `nightly-<date>-<time>` at 02:00 UTC unless its last commit already has such a tag, so Dev is built once a night and only when `main` has moved. Run the action by hand from the Actions tab for a build now. Two archives take roughly twenty minutes of the 25 free hours a month; watch App Store Connect > Xcode Cloud > Settings > Usage.
+**Nightly.** `.github/workflows/nightly.yml` tags `main` as `nightly-<date>-<time>` at 06:30 Warsaw time unless its last commit already has such a tag, so Dev is built once a night and only when `main` has moved. Run the action by hand from the Actions tab for a build now. Two archives take roughly twenty minutes of the 25 free hours a month; watch App Store Connect > Xcode Cloud > Settings > Usage.
 
 ## 6. After the first build of each app
 

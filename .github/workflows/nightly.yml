@@ -5,7 +5,9 @@ name: Nightly
 # no build.
 on:
   schedule:
-    - cron: "0 2 * * *"
+    # Off the top of the hour, where GitHub delays and drops scheduled runs.
+    - cron: "30 6 * * *"
+      timezone: "Europe/Warsaw"
   workflow_dispatch:
 
 permissions:
