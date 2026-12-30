@@ -1,3 +1,4 @@
+import AppUpdates
 import PlannerCore
 import SwiftUI
 
@@ -16,6 +17,12 @@ public struct PlannerCommands: Commands {
     private var openWindow
 
     public var body: some Commands {
+        // Only in the build that updates itself; reading the updater here also starts it with the app.
+        CommandGroup(after: .appInfo) {
+            if let updater = AppUpdater.shared {
+                Button("Check for Updates…") { updater.check() }
+            }
+        }
         // New Event takes Command-N, as in Calendar, so New Window is stated here with another shortcut.
         CommandGroup(replacing: .newItem) {
             button(.newEvent)

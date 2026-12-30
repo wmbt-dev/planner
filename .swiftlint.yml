@@ -55,10 +55,15 @@ custom_rules:
     excluded: ".*/PlannerKit/Sources/NotificationStore/.*\\.swift"
     regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+UserNotifications(?:UI)?\\b"
     message: "Only NotificationStore may import UserNotifications. PlannerCore decides what is scheduled."
+  sparkle_only_in_app_updates:
+    name: "Sparkle stays in AppUpdates"
+    excluded: ".*/PlannerKit/Sources/AppUpdates/.*\\.swift"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+Sparkle\\b"
+    message: "Only AppUpdates may import Sparkle. Everything else asks AppUpdater."
     severity: error
   no_ui_below_planner_ui:
     name: "No UI frameworks below PlannerUI"
-    included: ".*/PlannerKit/Sources/(?:PlannerCore|CalendarStore|WeatherStore|MapStore|NotificationStore)/.*\\.swift"
+    included: ".*/PlannerKit/Sources/(?:PlannerCore|CalendarStore|WeatherStore|MapStore|NotificationStore|AppUpdates)/.*\\.swift"
     regex: "^[ \\t]*(?:@\\w+[ \\t]+)?import[ \\t]+(?:SwiftUI|UIKit|AppKit)\\b"
     message: "UI frameworks belong in PlannerUI or the app shell."
     severity: error

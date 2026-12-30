@@ -13,6 +13,7 @@ Native daily planner for macOS, iPhone and iPad, built on the system calendar ac
   - `WeatherStore`: the only code that imports WeatherKit and CoreLocation. One actor; only Sendable `DayForecast` values leave it.
   - `MapStore`: the only code that searches the map and asks for directions (MapKit). One actor; only Sendable `MapPlace` values and travel times leave it. The device's location comes from `WeatherStore`.
   - `NotificationStore`: the only code that imports UserNotifications. Schedules what `PlannerCore` planned and reports taps; it never reads the calendar.
+  - `AppUpdates`: the only code that imports Sparkle, the Mac updater. Sparkle is linked only into the build `scripts/package.sh` makes; see `docs/updates.md`.
   - `PlannerUI`: SwiftUI views.
   - `PlannerWidgets`: the WidgetKit widget, its timeline provider and views. Reads through `CalendarStore` and never writes; what it shows and when it reloads is decided in `PlannerCore`.
 - `research/`: feasibility, competitors and tech-stack reports. Not in the repository: the owner keeps them in the main checkout on their Mac, so a clone or a worktree has none. The architecture they settled is the layering described here.
@@ -48,7 +49,7 @@ SwiftLint runs with every rule on, as a pre-commit hook (`mise exec -- lefthook 
 - Every declaration states its access level, including `internal`.
 - Attributes such as `@Test` and `@MainActor` go on their own line above functions and types.
 - Public declarations have a doc comment.
-- Layering is an error to break: `PlannerCore` imports only Foundation; EventKit only in `CalendarStore`; WeatherKit and CoreLocation only in `WeatherStore`; MapKit only in `MapStore` (and `WeatherStore`, and the one map view `EventMap.swift`); UserNotifications only in `NotificationStore`; no SwiftUI, UIKit or AppKit below `PlannerUI`; the app target does not import SwiftData, CloudKit, `PlannerCore`, `CalendarStore`, `WeatherStore` or `MapStore`.
+- Layering is an error to break: `PlannerCore` imports only Foundation; EventKit only in `CalendarStore`; WeatherKit and CoreLocation only in `WeatherStore`; MapKit only in `MapStore` (and `WeatherStore`, and the one map view `EventMap.swift`); UserNotifications only in `NotificationStore`; Sparkle only in `AppUpdates`; no SwiftUI, UIKit or AppKit below `PlannerUI`; the app target does not import SwiftData, CloudKit, `PlannerCore`, `CalendarStore`, `WeatherStore` or `MapStore`.
 - Do not disable a rule to get past it. If a rule is wrong for the project, raise it with the owner.
 
 ## Working on an issue

@@ -1,3 +1,4 @@
+import AppUpdates
 import SwiftUI
 
 /// The app's settings: a tab per pane in the Mac settings window, a list of panes in a sheet elsewhere.
@@ -25,6 +26,10 @@ public struct SettingsView: View {
             // Mac only: the engine runs on the Mac, so the other devices have no pane.
             Tab("Mirroring", systemImage: "arrow.triangle.2.circlepath") {
                 MirroringPane(model: model, actions: mirroring ?? model.mirrorActions)
+            }
+            // Only in the build that updates itself; see docs/updates.md.
+            if let updater = AppUpdater.shared {
+                Tab("Updates", systemImage: "arrow.down.circle") { UpdatesPane(updater: updater) }
             }
             Tab("About", systemImage: "info.circle") { AboutPane() }
         }

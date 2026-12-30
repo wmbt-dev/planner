@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>SUFeedURL</key>
+	<string>$(PLANNER_UPDATE_FEED)</string>
+	<key>SUPublicEDKey</key>
+	<string>$(PLANNER_UPDATE_KEY)</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Planner uses your location to show the weather forecast for where you are and the travel time to your events.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

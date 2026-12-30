@@ -5,4 +5,10 @@ INFOPLIST_KEY_CFBundleDisplayName = Planner
 // The scheme of the links that open the app, read by Info.plist; keep it equal to DayLink.scheme in PlannerCore.
 PLANNER_URL_SCHEME = planner
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
-CODE_SIGN_ENTITLEMENTS = Planner/Planner.entitlements
+// scripts/package.sh signs the build for download by hand, with Developer ID, by passing these; only the app reads them.
+CODE_SIGN_IDENTITY = $(PLANNER_SIGN_IDENTITY:default=Apple Development)
+PROVISIONING_PROFILE_SPECIFIER = $(PLANNER_PROFILE)
+// scripts/package.sh passes PLANNER_ENTITLEMENTS, a copy of this file with Sparkle's sandbox exceptions. Only the app
+// reads it: CODE_SIGN_ENTITLEMENTS on the command line would give the widgets the app's entitlements too.
+PLANNER_ENTITLEMENTS = Planner/Planner.entitlements
+CODE_SIGN_ENTITLEMENTS = $(PLANNER_ENTITLEMENTS)
