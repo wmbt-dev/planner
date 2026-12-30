@@ -157,11 +157,12 @@ PLIST
 }
 
 # Only the image of this run is in $out, so the feed gives its address to no other. An image that is published is
-# never replaced, since the feed and the cask name its bytes: a run for the same tag continues from it.
+# never replaced, since the feed and the cask name its bytes: a run for the same tag, publishing or not, continues
+# from it.
 dmg="$out/$image.dmg"
 rm -rf "$out"
 mkdir -p "$out"
-if [[ "$publish" == 1 ]] && gh release download "$tag" --repo "$releases" --pattern "$image.dmg" --dir "$out" &>/dev/null; then
+if gh release download "$tag" --repo "$releases" --pattern "$image.dmg" --dir "$out" &>/dev/null; then
   print "$image.dmg is already on the release $tag: kept as it is."
   published=1
 else
@@ -178,7 +179,15 @@ else
   rm -f "$notes"
   release_notes=(--generate-notes)
 fi
-curl -fsSL "$feed_url" -o "$out/$feed" || print -u2 "No published feed yet at $feed_url: starting a new one."
+# Only a plain 404 means there is no feed yet: any other failure would publish a feed without its earlier entries.
+feed_status=$(curl -sSL -o "$out/$feed" -w '%{http_code}' "$feed_url") || feed_status=none
+if [[ "$feed_status" == 404 ]]; then
+  rm -f "$out/$feed"
+  print -u2 "No published feed yet at $feed_url: starting a new one."
+elif [[ "$feed_status" != 200 ]]; then
+  print -u2 "Could not read the published feed at $feed_url (answer: $feed_status). Try again."
+  exit 1
+fi
 "$tools/generate_appcast" --download-url-prefix "https://github.com/$releases/releases/download/$tag/" \
   --embed-release-notes --maximum-deltas 0 $sparkle_key -o "$out/$feed" "$out"
 # A private key that is not the pair of the app's public key leaves the entry unsigned, without an error.
@@ -202,8 +211,10 @@ if [[ "$publish" == 1 ]]; then
   print "Published on the release $tag and in the feed."
 else
   print "To publish:"
-  print "  ${(@q-)upload} ||"
-  print "    ${(@q-)create}"
+  if [[ -z "$published" ]]; then
+    print "  ${(@q-)upload} ||"
+    print "    ${(@q-)create}"
+  fi
   print "  ${(@q-)upload_feed}"
 fi
 print "The lines of this release for Casks/$cask.rb in wmbt-dev/homebrew-tap:"

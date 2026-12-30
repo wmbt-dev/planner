@@ -28,13 +28,15 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(git ls-remote --tags origin 'nightly-*' | grep "^$(git rev-parse HEAD)" | sed 's|.*refs/tags/||' | head -n 1)
+          tag=$(git ls-remote --tags origin 'nightly-*' | grep "^$(git rev-parse HEAD)" | sed -e 's|.*refs/tags/||' -e 's|\^{}$||' | head -n 1)
           if [ -z "$tag" ]; then
             tag="nightly-$(date -u +%Y%m%d-%H%M)"
             git tag "$tag"
             git push origin "$tag"
-          # The tag is there but its download is not: the Release workflow was not started, or failed.
-          elif gh release view "$tag" --json assets --jq '.assets[].name' | grep -q '\.dmg$'; then
+          # The tag is there but the feed, the last thing a release publishes, does not name it: the Release
+          # workflow was not started, or failed.
+          elif curl -fsSL https://github.com/wmbt-dev/planner/releases/download/feed/appcast-nightly.xml |
+            grep -q "/download/$tag/"; then
             echo "main has not moved since the last nightly tag."
             exit 0
           fi
