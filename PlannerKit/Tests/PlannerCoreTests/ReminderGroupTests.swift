@@ -51,6 +51,9 @@ internal func pagesGroupTheirRemindersUnderHeadings(scope: ReminderScope, expect
 
     let shown = groups.map { group in
         let name = switch group.heading {
+        case .category, .uncategorised:
+            "category"
+
         case .completed:
             "completed"
 
@@ -110,4 +113,33 @@ internal func anotherOrderPutsTheOpenRemindersInOneGroup(sort: ReminderSort, exp
     )
 
     #expect(groups.map { "\($0.heading): \($0.rows.map(\.id).joined(separator: ", "))" } == expected)
+}
+
+@Test
+internal func listIsGroupedByCategory() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    func tagged(_ id: String, _ category: String?, isCompleted: Bool = false) -> ReminderItem {
+        ReminderItem(id: id, title: id, calendarID: "inbox", isCompleted: isCompleted, category: category)
+    }
+    let sections = reminderSections(
+        [
+            tagged("b", "work"),
+            tagged("loose", nil),
+            tagged("a", "work"),
+            tagged("c", "Home"),
+            tagged("done", "work", isCompleted: true),
+            ReminderItem(id: "other", title: "other", calendarID: "home", category: "work"),
+        ],
+        lists: [inbox, home],
+        showsCompleted: true,
+        today: today,
+        calendar: calendar
+    )
+
+    let groups = categoryGroups(sections, listID: "inbox", sort: .title)
+
+    #expect(groups.map(\.heading) == [.category("Home"), .category("work"), .uncategorised, .completed])
+    #expect(groups.map { $0.rows.map(\.id) } == [["c"], ["a", "b"], ["loose"], ["done"]])
+    #expect(categoryGroups(sections, listID: "gone", sort: .due).isEmpty)
 }

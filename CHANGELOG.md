@@ -8,6 +8,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 
 ### New
 
+- Reminder categories: a `#tag` on the last line of a reminder's notes is its category, edited under Tags in the details. A list can be grouped by category, and Sort into Categories… in the list's menu proposes one for each reminder without.
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
 
 ## 1.0
