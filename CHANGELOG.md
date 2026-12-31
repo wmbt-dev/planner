@@ -8,6 +8,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 
 ### New
 
+- Show Completed is remembered for each reminder list; Today, Upcoming and Anytime keep their own.
 - Rename a reminder in the Reminders view by clicking its title: Return or a click elsewhere saves, Escape cancels.
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
 

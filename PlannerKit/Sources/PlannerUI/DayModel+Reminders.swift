@@ -9,7 +9,7 @@ extension DayModel {
         return reminderSections(
             remindersPane.items,
             lists: ReminderListOrder.sorted(lists, by: remindersPane.listOrder),
-            showsCompleted: showsCompleted,
+            showsCompleted: showsCompletedReminders,
             today: .now,
             calendar: .current
         )
@@ -72,7 +72,7 @@ extension DayModel {
             }
             return
         }
-        let items = await store.allReminders(includingCompleted: showsCompleted)
+        let items = await store.allReminders(includingCompleted: showsCompletedReminders)
         if !Task.isCancelled {
             remindersPane.items = items
         }

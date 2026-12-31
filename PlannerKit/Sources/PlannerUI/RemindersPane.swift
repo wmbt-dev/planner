@@ -3,6 +3,10 @@ import PlannerCore
 
 /// State of the Reminders view, kept by `DayModel`.
 internal struct RemindersPane {
+    /// Where Show Completed of each list is kept in the defaults, by the id of the list. Not synced: a list has
+    /// another id on each device.
+    internal static let showsCompletedKey = "showsCompletedByList"
+
     /// Whether the main pane shows the Reminders view in place of the view mode.
     internal var isShown = false {
         didSet {
@@ -28,6 +32,9 @@ internal struct RemindersPane {
     /// The symbols the user gave lists, by the id of the list, as kept in the defaults.
     internal var listSymbols = UserDefaults.standard.dictionary(forKey: ReminderListDraft.symbolsKey)?
         .compactMapValues { $0 as? String } ?? [:]
+    /// Show Completed of the lists it was switched for, by the id of the list, as kept in the defaults.
+    internal var showsCompleted = UserDefaults.standard.dictionary(forKey: Self.showsCompletedKey)?
+        .compactMapValues { $0 as? Bool } ?? [:]
     /// The list the user is asked to confirm deleting.
     internal var deletingListID: String?
     /// The list the form changes; `nil` for a new list.
