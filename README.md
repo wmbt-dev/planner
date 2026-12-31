@@ -63,7 +63,7 @@ deleted there is deleted.
   - `MapStore`: the only code that searches the map and asks for directions (MapKit).
   - `NotificationStore`: the only code that imports UserNotifications.
   - `PlannerUI`: the SwiftUI views.
-  - `PlannerWidgets`: the WidgetKit widget. It reads through `CalendarStore` and never writes.
+  - `PlannerWidgets`: the WidgetKit widget. It reads through `CalendarStore`; its one write is the `CompleteReminder` App Intent, which ticks a reminder.
 
 SwiftLint runs with every rule on, and custom rules in `.swiftlint.yml` make breaking this layering an error.
 

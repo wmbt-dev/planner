@@ -3,7 +3,7 @@ import Foundation
 import PlannerCore
 import WidgetKit
 
-/// Reads today for the widget. It only ever reads: nothing in a widget writes to the calendar or to Reminders.
+/// Reads today for the widget. It only ever reads: the one thing a widget writes is `CompleteReminder`.
 internal struct DayProvider: AppIntentTimelineProvider {
     /// The simulator has no accounts, so there the widget shows the fixture day.
     #if targetEnvironment(simulator)

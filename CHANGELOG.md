@@ -9,6 +9,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 ### New
 
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
+- In the widget, a tap on a reminder's circle completes it without opening Planner, and a tap on an event opens its details.
 
 ## 1.0
 

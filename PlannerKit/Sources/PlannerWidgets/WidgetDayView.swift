@@ -185,31 +185,44 @@ internal struct WidgetDayView: View {
         .accessibilityLabel(leftText)
     }
 
+    /// What a tap outside a row's own target opens: the day; on the Lock Screen rectangle, the event it shows.
+    private var tapURL: URL? {
+        #if os(iOS)
+        if family == .accessoryRectangular, let link = day.rows.first?.stableID.flatMap({ EntryLink.event($0).url }) {
+            return link
+        }
+        #endif
+        return DayLink.url(for: snapshot.date, calendar: .current)
+    }
+
     internal var body: some View {
-        if let message = snapshot.message {
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            switch family {
-            case .systemMedium:
-                sideBySide
+        Group {
+            if let message = snapshot.message {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                switch family {
+                case .systemMedium:
+                    sideBySide
 
-            #if os(iOS)
-            case .accessoryRectangular:
-                nextEvent
+                #if os(iOS)
+                case .accessoryRectangular:
+                    nextEvent
 
-            case .accessoryCircular:
-                leftCircle
+                case .accessoryCircular:
+                    leftCircle
 
-            case .accessoryInline:
-                Label(leftText, systemImage: "calendar")
-            #endif
+                case .accessoryInline:
+                    Label(leftText, systemImage: "calendar")
+                #endif
 
-            default:
-                stacked
+                default:
+                    stacked
+                }
             }
         }
+        .widgetURL(tapURL)
     }
 
     /// The colour of the entry's first calendar, as on the timeline.
