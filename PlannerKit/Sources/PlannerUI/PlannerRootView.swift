@@ -1,5 +1,4 @@
 import CalendarStore
-import Combine
 import PlannerCore
 import SwiftUI
 
@@ -10,16 +9,8 @@ public struct PlannerRootView: View {
     private static let inspectorIdealWidth = 280.0
     private static let inspectorMaxWidth = 340.0
     private static let titleSpacing = 6.0
-    private static let debounceSeconds = 0.3
     private static let doubleTap = 2
     private static let barHeight = 44.0
-    /// The database, the date or the time zone changed. A sync posts bursts, hence the debounce.
-    private static let changes = Publishers.MergeMany(
-        [EventKitStore.changedNotification, .NSCalendarDayChanged, .NSSystemTimeZoneDidChange]
-            .map { NotificationCenter.default.publisher(for: $0) }
-    )
-    .debounce(for: .seconds(debounceSeconds), scheduler: DispatchQueue.main)
-
     @Environment(\.horizontalSizeClass)
     private var sizeClass
     @AppStorage(ViewSwitcherStyle.defaultsKey)
@@ -100,7 +91,6 @@ public struct PlannerRootView: View {
         .modifier(FocusFilterSync(model: model))
         .modifier(WidgetRefresh(model: model))
         .modifier(NotificationRefresh(model: model))
-        .onReceive(Self.changes) { _ in model.reload() }
         #if os(macOS)
         .dockDate()
         #endif

@@ -17,12 +17,14 @@ internal struct PlannerApp: App {
     @State private var model = systemDayModel()
 
     internal var body: some Scene {
-        WindowGroup(id: PlannerCommands.windowID) {
-            ContentView(model: model)
+        RefreshedInBackground(model: model) {
+            WindowGroup(id: PlannerCommands.windowID) {
+                ContentView(model: model)
+            }
+            // Without it a window with no remembered frame opens at its smallest size.
+            .defaultSize(width: Self.defaultWidth, height: Self.defaultHeight)
+            .commands { PlannerCommands() }
         }
-        // Without it a window with no remembered frame opens at its smallest size.
-        .defaultSize(width: Self.defaultWidth, height: Self.defaultHeight)
-        .commands { PlannerCommands() }
         #if os(macOS)
         Settings {
             SettingsView(model: model)

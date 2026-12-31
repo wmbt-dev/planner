@@ -14,6 +14,14 @@
 	<integer>21600</integer>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Planner uses your location to show the weather forecast for where you are and the travel time to your events.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>
