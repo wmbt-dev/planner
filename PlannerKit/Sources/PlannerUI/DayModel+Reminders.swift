@@ -110,6 +110,24 @@ extension DayModel {
         }
     }
 
+    /// Gives a reminder of the Reminders view a new title and saves that to Reminders. A failed save says why in
+    /// an alert; fixtures stay as they are.
+    internal func rename(_ entry: TimelineEntry, to title: String) {
+        Task {
+            // The reminder as Reminders has it, so that only its title changes.
+            let details = await details(of: entry)
+            guard details.isEditable, case .reminder(var draft) = details.draft else {
+                return
+            }
+            draft.title = title
+            do {
+                try await save(.reminder(draft), over: entry, span: .thisEvent)
+            } catch {
+                remindersPane.saveError = error.localizedDescription
+            }
+        }
+    }
+
     /// Drops the ticks and the moves that were saved, once the store has been read again: it is the truth from
     /// then on.
     internal func forgetSaved() {

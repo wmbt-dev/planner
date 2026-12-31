@@ -1,0 +1,64 @@
+import PlannerCore
+import SwiftUI
+
+/// The title of a reminder in the Reminders view. A click on it, in a list that accepts changes, edits it in
+/// place: Return or leaving the field saves, Escape or an empty title leaves it as it was.
+internal struct ReminderTitle: View {
+    internal let row: ReminderSection.Row
+    internal let model: DayModel
+    /// What is typed over the title; `nil` while it is not edited.
+    @State private var typed: String?
+    @FocusState private var isFocused: Bool
+
+    private var canEdit: Bool {
+        ReminderDraft.lists(in: model.calendars).contains { $0.id == row.item.calendarID }
+    }
+
+    private var label: some View {
+        // As the rows of the index of pages.
+        Text(row.item.title)
+            .fontWeight(.medium)
+            .lineLimit(1)
+    }
+
+    internal var body: some View {
+        if let typed {
+            TextField("Title", text: Binding { typed } set: { self.typed = $0 })
+                .textFieldStyle(.plain)
+                .fontWeight(.medium)
+                .focused($isFocused)
+                .onAppear { isFocused = true }
+                .onSubmit(save)
+                .onChange(of: isFocused) {
+                    if !isFocused {
+                        save()
+                    }
+                }
+                #if os(macOS)
+                // A text field takes Escape for itself on the Mac.
+                .onExitCommand { self.typed = nil }
+                #endif
+                .onKeyPress(.escape) {
+                    self.typed = nil
+                    return .handled
+                }
+        } else if canEdit {
+            label
+                // On the text only: the rest of the row still opens the details, and the row still drags.
+                .onTapGesture { typed = row.item.title }
+                .accessibilityAddTraits(.isButton)
+        } else {
+            label
+        }
+    }
+
+    private func save() {
+        guard let typed else {
+            return
+        }
+        self.typed = nil
+        if let title = row.item.title(typed: typed) {
+            model.rename(row.entry, to: title)
+        }
+    }
+}
