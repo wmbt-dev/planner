@@ -93,6 +93,7 @@ public struct PlannerRootView: View {
         .modifier(NotificationRefresh(model: model))
         #if os(macOS)
         .dockDate()
+        .background(PlannerWindowMark())
         #endif
     }
 

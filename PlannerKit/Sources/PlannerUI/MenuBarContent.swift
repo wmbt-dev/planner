@@ -52,7 +52,9 @@ internal struct MenuBarContent: View {
     private func openPlanner() {
         model.show(.now)
         if !PlannerAppDelegate.showInDock() {
+            // Opened before the app comes to the front, so on this desktop and not where its Settings window is.
             openWindow(id: PlannerCommands.windowID)
+            NSApplication.shared.activate()
         }
     }
 }

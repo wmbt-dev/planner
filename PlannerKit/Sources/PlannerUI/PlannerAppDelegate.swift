@@ -16,6 +16,8 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     private static let launchData: AEKeyword = 0x7072_6474
     private static let loginItem: OSType = 0x6C67_6974
 
+    /// The windows that show the planner, open or closed, see `PlannerWindowMark`. Held weakly.
+    internal static let plannerWindows = NSHashTable<NSWindow>.weakObjects()
     /// Quit Planner in the menu bar item was chosen: the app really quits.
     private static var isQuitting = false
 
@@ -29,15 +31,21 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.windows.filter { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }
     }
 
-    /// Brings the Dock icon back and the app to the front. Answers whether a planner window came with it;
-    /// without one the caller opens one.
+    /// Brings the Dock icon back and, when a planner window is open, the app and that window to the front: the
+    /// one on this desktop if there is one, else one on another desktop, minimised or full screen, which stays
+    /// where it is and the system goes to. Answers `false` without a planner window, and does not activate the
+    /// app then: the caller opens a window first, so that it opens on the desktop the user is on.
     @discardableResult
     internal static func showInDock() -> Bool {
         setDockIcon(true)
+        let open = plannerWindows.allObjects.filter { $0.isVisible || $0.isMiniaturized }
+        guard let planner = open.first(where: \.isOnActiveSpace) ?? open.first else {
+            return false
+        }
         NSApplication.shared.activate()
-        let planner = windows.first { $0.identifier?.rawValue.hasPrefix(PlannerCommands.windowID) == true }
-        planner?.makeKeyAndOrderFront(nil)
-        return planner != nil
+        // Also takes it out of the Dock when it is minimised.
+        planner.makeKeyAndOrderFront(nil)
+        return true
     }
 
     /// Quits for good, whatever the setting says.
