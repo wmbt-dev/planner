@@ -52,7 +52,8 @@ internal struct ReminderTitle: View {
                 .onTapGesture { typed = row.item.title }
                 .accessibilityAddTraits(.isButton)
         } else {
-            label
+            // A click goes through to the selection behind the row.
+            label.allowsHitTesting(false)
         }
     }
 

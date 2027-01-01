@@ -41,9 +41,9 @@ public struct ReminderItem: Sendable, Hashable, Identifiable {
     }
 
     /// The title to save when the user typed `typed` over it in the list: without the white space around it, or
-    /// `nil` when that is empty or the title as it is.
+    /// `nil` when that is empty or the title as it is, also one left untouched with white space around it.
     public func title(typed: String) -> String? {
         let trimmed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty || trimmed == title ? nil : trimmed
+        return trimmed.isEmpty || trimmed == title || typed == title ? nil : trimmed
     }
 }

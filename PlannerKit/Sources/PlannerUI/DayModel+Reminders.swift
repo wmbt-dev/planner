@@ -72,8 +72,12 @@ extension DayModel {
             }
             return
         }
+        remindersPane.reads += 1
+        let read = remindersPane.reads
         let items = await store.allReminders(includingCompleted: showsCompletedReminders)
-        if !Task.isCancelled {
+        // Not a read that a newer one overtook, as one for another page's Show Completed: its task may not be
+        // the view's, and is then not cancelled.
+        if !Task.isCancelled, read == remindersPane.reads {
             remindersPane.items = items
         }
     }

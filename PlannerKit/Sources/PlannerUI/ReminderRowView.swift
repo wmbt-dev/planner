@@ -35,6 +35,8 @@ internal struct ReminderRowView: View {
                         Text(dueText)
                             .font(.caption)
                             .foregroundStyle(row.isOverdue ? Color.red : Color.secondary)
+                            // A click goes through to the selection behind the row.
+                            .allowsHitTesting(false)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,6 +45,7 @@ internal struct ReminderRowView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(tint)
                         .accessibilityLabel("\(priority.title) priority")
+                        .allowsHitTesting(false)
                 }
             }
             // Behind the texts and not around them: a click on the title would otherwise wait for the double
