@@ -10,7 +10,23 @@ internal struct GeneralPane: View {
     private var keepsRunning = true
     @AppStorage(PlannerAppDelegate.showsMenuBarKey)
     private var showsMenuBar = true
+    @AppStorage(PlannerAppDelegate.menuBarWombatKey)
+    private var iconIsWombat = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+
+    private var loginItem: Binding<Bool> {
+        Binding {
+            opensAtLogin
+        } set: { wanted in
+            // A refusal leaves the status as it was, and the switch shows the status.
+            if wanted {
+                try? SMAppService.mainApp.register()
+            } else {
+                try? SMAppService.mainApp.unregister()
+            }
+            opensAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
 
     internal var body: some View {
         Form {
@@ -25,24 +41,16 @@ internal struct GeneralPane: View {
             }
             Section {
                 Toggle("Show in Menu Bar", isOn: $showsMenuBar)
+                Picker("Menu Bar Icon", selection: $iconIsWombat) {
+                    Text("Calendar").tag(false)
+                    Text("Wombat").tag(true)
+                }
+                .disabled(!showsMenuBar)
             } footer: {
                 Text("Without the menu bar item Quit really quits Planner, and it opens with a window at login.")
             }
             Section {
-                Toggle(
-                    "Open Planner at Login",
-                    isOn: Binding {
-                        opensAtLogin
-                    } set: { wanted in
-                        // A refusal leaves the status as it was, and the switch shows the status.
-                        if wanted {
-                            try? SMAppService.mainApp.register()
-                        } else {
-                            try? SMAppService.mainApp.unregister()
-                        }
-                        opensAtLogin = SMAppService.mainApp.status == .enabled
-                    }
-                )
+                Toggle("Open Planner at Login", isOn: loginItem)
             }
         }
         .formStyle(.grouped)

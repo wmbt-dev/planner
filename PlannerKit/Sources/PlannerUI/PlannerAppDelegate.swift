@@ -12,6 +12,8 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     internal static let keepsRunningKey = "keepsRunningInBackground"
     /// Whether the menu bar item is shown, in the defaults; on until the user hides it. Not synced either.
     internal static let showsMenuBarKey = "showsMenuBarItem"
+    /// Whether the menu bar item's icon is the wombat, in the defaults; the calendar until the user picks it.
+    internal static let menuBarWombatKey = "menuBarIconIsWombat"
     /// The reason a quit event carries when the system logs out, restarts or shuts down: "why?".
     private static let quitReason: AEKeyword = 0x7768_793F
     /// What the launch event carries when the system opened the app at login: "prdt" and "lgit".
