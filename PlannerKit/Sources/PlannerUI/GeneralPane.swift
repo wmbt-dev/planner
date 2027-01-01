@@ -2,13 +2,23 @@
 import ServiceManagement
 import SwiftUI
 
-/// The General settings pane, on the Mac only: the switch that has the Mac open Planner at login. The system
-/// keeps the answer, and it is off until asked.
+/// The General settings pane, on the Mac only: whether Planner runs on with no window, and the switch that has
+/// the Mac open it at login. The system keeps the answer to the second, and it is off until asked.
 internal struct GeneralPane: View {
+    @AppStorage(PlannerAppDelegate.keepsRunningKey)
+    private var keepsRunning = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     internal var body: some View {
         Form {
+            Section {
+                Toggle("Keep Running in the Background", isOn: $keepsRunning)
+            } footer: {
+                Text("""
+                    Planner stays open after its last window is closed: its notifications and Dock icon stay \
+                    current. Turned off, it quits with its last window.
+                    """)
+            }
             Section {
                 Toggle(
                     "Open Planner at Login",
@@ -24,8 +34,6 @@ internal struct GeneralPane: View {
                         opensAtLogin = SMAppService.mainApp.status == .enabled
                     }
                 )
-            } footer: {
-                Text("Planner keeps running after its window is closed: its notifications and Dock icon stay current.")
             }
         }
         .formStyle(.grouped)

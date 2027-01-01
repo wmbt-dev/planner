@@ -13,6 +13,11 @@ internal struct PlannerApp: App {
     private static let defaultWidth = 1_100.0
     private static let defaultHeight = 760.0
 
+    #if os(macOS)
+    /// Quits with the last window when the user chose not to keep the app running.
+    @NSApplicationDelegateAdaptor(PlannerAppDelegate.self)
+    private var appDelegate
+    #endif
     /// One model for every window and the settings, so a changed calendar set shows at once.
     @State private var model = systemDayModel()
 
