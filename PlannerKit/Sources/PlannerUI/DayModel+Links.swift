@@ -106,8 +106,8 @@ extension DayModel {
                 return
             }
             // The Reminders view lists a ticked reminder only with the completed ones on.
-            if item.isCompleted, !showsCompleted {
-                showsCompleted = true
+            if item.isCompleted, !showsCompletedReminders {
+                showsCompletedReminders = true
             }
             remindersPane.isShown = true
             await loadReminders()

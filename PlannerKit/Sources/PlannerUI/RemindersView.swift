@@ -30,7 +30,8 @@ internal struct RemindersView: View {
                     .allowsHitTesting(false)
             }
         }
-        .task(id: model.reloads) { await model.loadReminders() }
+        // Again when a page with another Show Completed opens: the completed ones are read only where they show.
+        .task(id: "\(model.reloads) \(model.showsCompletedReminders)") { await model.loadReminders() }
     }
 
     private func tiled(_ sections: [ReminderSection]) -> some View {

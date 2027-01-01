@@ -39,4 +39,11 @@ public struct ReminderItem: Sendable, Hashable, Identifiable {
     public static func id(ofEntryID entryID: String) -> String {
         entryID.lastIndex(of: "@").map { String(entryID[..<$0]) } ?? entryID
     }
+
+    /// The title to save when the user typed `typed` over `title`, the one the field opened with: without the
+    /// white space around it, or `nil` when that is empty or no other title than before, white space aside.
+    public static func title(typed: String, over title: String) -> String? {
+        let trimmed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || trimmed == title.trimmingCharacters(in: .whitespacesAndNewlines) ? nil : trimmed
+    }
 }

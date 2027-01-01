@@ -2,7 +2,8 @@ import PlannerCore
 import SwiftUI
 
 /// One reminder in the Reminders view, on no card: checkbox in the list's colour, title, due date and priority.
-/// A click shows its details in a popover, a double click in the panel; dragged onto an event, it is linked to it.
+/// A click on its title edits it in place, a click elsewhere shows its details in a popover, a double click in the
+/// panel; dragged onto an event, it is linked to it.
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
     private static let horizontalPadding = 8.0
@@ -29,14 +30,13 @@ internal struct ReminderRowView: View {
             EntryCheckbox(entry: entry, model: model, tint: tint, isSelected: false)
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
-                    // As the rows of the index of pages.
-                    Text(entry.title)
-                        .fontWeight(.medium)
-                        .lineLimit(1)
+                    ReminderTitle(row: row, model: model)
                     if let dueText {
                         Text(dueText)
                             .font(.caption)
                             .foregroundStyle(row.isOverdue ? Color.red : Color.secondary)
+                            // A click goes through to the selection behind the row.
+                            .allowsHitTesting(false)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,9 +45,16 @@ internal struct ReminderRowView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(tint)
                         .accessibilityLabel("\(priority.title) priority")
+                        .allowsHitTesting(false)
                 }
             }
-            .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
+            // Behind the texts and not around them: a click on the title would otherwise wait for the double
+            // click of `EntrySelection` to fail before it edits. A click anywhere else in the row lands here.
+            .background {
+                Color.clear
+                    .accessibilityLabel("Details of \(entry.title)")
+                    .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
+            }
         }
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)

@@ -3,6 +3,10 @@ import PlannerCore
 
 /// State of the Reminders view, kept by `DayModel`.
 internal struct RemindersPane {
+    /// Where Show Completed of each list is kept in the defaults, by the id of the list. Not synced: a list has
+    /// another id on each device.
+    internal static let showsCompletedKey = "showsCompletedByList"
+
     /// Whether the main pane shows the Reminders view in place of the view mode.
     internal var isShown = false {
         didSet {
@@ -28,10 +32,17 @@ internal struct RemindersPane {
     /// The symbols the user gave lists, by the id of the list, as kept in the defaults.
     internal var listSymbols = UserDefaults.standard.dictionary(forKey: ReminderListDraft.symbolsKey)?
         .compactMapValues { $0 as? String } ?? [:]
+    /// Show Completed of the lists it was switched for, by the id of the list, as kept in the defaults.
+    internal var showsCompleted = UserDefaults.standard.dictionary(forKey: Self.showsCompletedKey)?
+        .compactMapValues { $0 as? Bool } ?? [:]
     /// The list the user is asked to confirm deleting.
     internal var deletingListID: String?
     /// The list the form changes; `nil` for a new list.
     internal var editedListID: String?
+    /// Goes up with every read of the reminders that starts.
+    internal var reads = 0
+    /// The read `items` came from, by its number in `reads`: one that started before it is dropped.
+    internal var shownRead = 0
     /// Every reminder as last read, with the ticks that are being saved.
     internal var items: [ReminderItem] = []
     /// Why the last tick or change to an entry was not saved, until the user has read it.
