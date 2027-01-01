@@ -34,18 +34,34 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     /// Brings the Dock icon back and, when a planner window is open, the app and that window to the front: the
     /// one on this desktop if there is one, else one on another desktop, minimised or full screen, which stays
     /// where it is and the system goes to. Answers `false` without a planner window, and does not activate the
-    /// app then: the caller opens a window first, so that it opens on the desktop the user is on.
+    /// app then: the caller opens a window first, so that it opens on the desktop the user is on, and then
+    /// calls `comeToFront`.
     @discardableResult
     internal static func showInDock() -> Bool {
         setDockIcon(true)
-        let open = plannerWindows.allObjects.filter { $0.isVisible || $0.isMiniaturized }
-        guard let planner = open.first(where: \.isOnActiveSpace) ?? open.first else {
+        guard windows.contains(where: plannerWindows.contains) else {
             return false
         }
-        NSApplication.shared.activate()
-        // Also takes it out of the Dock when it is minimised.
-        planner.makeKeyAndOrderFront(nil)
+        comeToFront(settings: false)
         return true
+    }
+
+    /// Puts the app in front of the other apps, with a planner window in front and key, or with `settings` the
+    /// Settings window: the one on this desktop if there is one.
+    internal static func comeToFront(settings: Bool) {
+        // On the next turn of the run loop: a Dock icon just given back has to take effect first, and a window
+        // just asked for has to be there.
+        DispatchQueue.main.async {
+            // Not the cooperative `activate()`: the system may decline it for an app that was in the menu bar
+            // only, and the window then opens behind the app the user was in.
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            let wanted = windows.filter { plannerWindows.contains($0) != settings }
+            let window = wanted.first(where: \.isOnActiveSpace) ?? wanted.first
+            // Also takes it out of the Dock when it is minimised.
+            window?.makeKeyAndOrderFront(nil)
+            // In front even if the system did not make the app active.
+            window?.orderFrontRegardless()
+        }
     }
 
     /// Quits for good, whatever the setting says.

@@ -33,8 +33,8 @@ internal struct MenuBarContent: View {
         Divider()
         Button("Open Planner") { openPlanner() }
         Button("Settings…") {
-            NSApplication.shared.activate()
             openSettings()
+            PlannerAppDelegate.comeToFront(settings: true)
         }
         Divider()
         Button("Quit Planner") { PlannerAppDelegate.quit() }
@@ -54,7 +54,7 @@ internal struct MenuBarContent: View {
         if !PlannerAppDelegate.showInDock() {
             // Opened before the app comes to the front, so on this desktop and not where its Settings window is.
             openWindow(id: PlannerCommands.windowID)
-            NSApplication.shared.activate()
+            PlannerAppDelegate.comeToFront(settings: false)
         }
     }
 }
