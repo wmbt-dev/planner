@@ -45,7 +45,13 @@ internal struct ReminderRowView: View {
                         .accessibilityLabel("\(priority.title) priority")
                 }
             }
-            .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
+            // Behind the texts and not around them: a click on the title would otherwise wait for the double
+            // click of `EntrySelection` to fail before it edits. A click anywhere else in the row lands here.
+            .background {
+                Color.clear
+                    .accessibilityLabel("Details of \(entry.title)")
+                    .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
+            }
         }
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)

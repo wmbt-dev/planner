@@ -44,6 +44,10 @@ internal struct ReminderTitle: View {
                 }
         } else if canEdit {
             label
+                #if os(macOS)
+                // The text pointer on the text a click edits, and nowhere else.
+                .pointerStyle(.horizontalText)
+                #endif
                 // On the text only: the rest of the row still opens the details, and the row still drags.
                 .onTapGesture { typed = row.item.title }
                 .accessibilityAddTraits(.isButton)
