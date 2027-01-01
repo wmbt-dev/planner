@@ -3,7 +3,8 @@ import SwiftUI
 
 /// One reminder in the Reminders view, on no card: checkbox in the list's colour, title, due date and priority.
 /// A click on its title edits it in place, a click elsewhere shows its details in a popover, a double click in the
-/// panel; dragged onto an event, it is linked to it.
+/// panel; dragged onto an event, it is linked to it. Swiped, it is completed from the leading edge and edited or
+/// deleted from the trailing one: it is a row of a `ReminderList`.
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
     private static let horizontalPadding = 8.0
@@ -59,6 +60,20 @@ internal struct ReminderRowView: View {
             CopyEntryButtons(entry: entry, model: model)
             // Asks first, as Delete in the details does.
             Button("Delete", systemImage: "trash", role: .destructive) { model.deleting = (entry, false) }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button(
+                entry.isCompleted ? "Uncomplete" : "Complete",
+                systemImage: entry.isCompleted ? "circle" : "checkmark.circle"
+            ) { model.toggleCompleted(entry.id) }
+                .tint(tint)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            // Red, but not the destructive role: with it the list takes the row away at once, before the answer
+            // to the question Delete asks.
+            Button("Delete", systemImage: "trash") { model.deleting = (entry, false) }
+                .tint(.red)
+            Button("Edit", systemImage: "pencil") { model.edit(entry.id) }
         }
     }
 }
