@@ -19,13 +19,14 @@ public struct PlannerMenuBar: Scene {
     private var thought = WombatThought.earTwitch
 
     /// Whether the item is in the menu bar now. The system turns it off when the user drags the item out of
-    /// the menu bar: then the pick is Never.
+    /// the menu bar: then the pick is Never. It also reports the item gone when the pick took it away, which
+    /// must not change the pick.
     private var isInserted: Binding<Bool> {
         Binding {
             presence.showsItem(hasDockIcon: MenuBarToday.shared.hasDockIcon)
         } set: { isShown in
             if !isShown {
-                presence = .never
+                presence = presence.afterItemLeft(hasDockIcon: MenuBarToday.shared.hasDockIcon)
             }
         }
     }
@@ -42,8 +43,9 @@ public struct PlannerMenuBar: Scene {
             }
         }
         // Never, picked while the app was in the menu bar only: back to the Dock, or nothing of it is left to see.
+        // With the Dock icon there is nothing to do, and the Settings window the pick was made in stays in front.
         .onChange(of: presence) {
-            if presence == .never {
+            if presence == .never, !MenuBarToday.shared.hasDockIcon {
                 PlannerAppDelegate.showInDock()
             }
         }

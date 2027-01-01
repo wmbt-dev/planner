@@ -33,3 +33,22 @@ internal func thePickIsAlwaysUntilOneIsStored() throws {
     defaults.set(MenuBarPresence.never.rawValue, forKey: MenuBarPresence.defaultsKey)
     #expect(MenuBarPresence(in: defaults) == .never)
 }
+
+@Test(arguments: [
+    // The pick, whether the app has its Dock icon, and the pick once the system says the item is gone.
+    // The item was there, so the user dragged it out.
+    (MenuBarPresence.always, true, MenuBarPresence.never),
+    (MenuBarPresence.always, false, MenuBarPresence.never),
+    (MenuBarPresence.inBackground, false, MenuBarPresence.never),
+    // The pick took the item away itself: In the Background with the app in the Dock.
+    (MenuBarPresence.inBackground, true, MenuBarPresence.inBackground),
+    (MenuBarPresence.never, true, MenuBarPresence.never),
+    (MenuBarPresence.never, false, MenuBarPresence.never),
+])
+internal func onlyAnItemTheUserTookOutTurnsThePickToNever(
+    presence: MenuBarPresence,
+    hasDockIcon: Bool,
+    after: MenuBarPresence
+) {
+    #expect(presence.afterItemLeft(hasDockIcon: hasDockIcon) == after)
+}

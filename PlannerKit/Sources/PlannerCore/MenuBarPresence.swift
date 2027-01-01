@@ -23,6 +23,12 @@ public enum MenuBarPresence: String, Sendable, CaseIterable {
         self = defaults.string(forKey: Self.defaultsKey).flatMap(Self.init(rawValue:)) ?? .always
     }
 
+    /// The pick after the system reports that the item left the menu bar. Never, when the item was to be there:
+    /// the user dragged it out. Unchanged when the pick itself took it away, which the system reports alike.
+    public func afterItemLeft(hasDockIcon: Bool) -> Self {
+        showsItem(hasDockIcon: hasDockIcon) ? .never : self
+    }
+
     /// Whether the item is in the menu bar while the app has its Dock icon or not.
     public func showsItem(hasDockIcon: Bool) -> Bool {
         switch self {
