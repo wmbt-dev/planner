@@ -39,6 +39,10 @@ internal struct RemindersPane {
     internal var deletingListID: String?
     /// The list the form changes; `nil` for a new list.
     internal var editedListID: String?
+    /// Goes up with every read of the reminders that starts.
+    internal var reads = 0
+    /// The read `items` came from, by its number in `reads`: one that started before it is dropped.
+    internal var shownRead = 0
     /// Every reminder as last read, with the ticks that are being saved.
     internal var items: [ReminderItem] = []
     /// Why the last tick or change to an entry was not saved, until the user has read it.
