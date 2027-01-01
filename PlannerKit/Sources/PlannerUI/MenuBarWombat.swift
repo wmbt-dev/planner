@@ -2,8 +2,8 @@
 import PlannerCore
 import SwiftUI
 
-/// The small wombat standing still, for the menu bar: drawn in the style, with the first frame of the movement
-/// and looking the way the user picked under Appearance.
+/// The small wombat standing still, for the menu bar: drawn in the style and with the first frame of the movement
+/// the user picked under Appearance. It always looks to the right, whichever side is picked there.
 internal struct MenuBarWombat: View {
     /// The height of an icon in the menu bar, in points.
     private static let side = 18.0
@@ -12,7 +12,6 @@ internal struct MenuBarWombat: View {
 
     internal let style: WombatStyle
     internal let thought: WombatThought
-    internal let looksLeft: Bool
 
     /// The drawing as a template image, which the menu bar tints for light and dark.
     @MainActor internal var icon: NSImage? {
@@ -27,14 +26,13 @@ internal struct MenuBarWombat: View {
         Group {
             switch style {
             case .line:
-                WombatLine(frame: thought.lineFrame(at: 0), band: nil, side: Self.side, isMirrored: looksLeft)
+                WombatLine(frame: thought.lineFrame(at: 0), band: nil, side: Self.side, isMirrored: false)
 
             case .pixel:
                 WombatCells(frame: thought.frame(at: 0), band: nil, isUnderBand: false)
             }
         }
         .frame(width: Self.side, height: Self.side)
-        .scaleEffect(x: looksLeft ? -1 : 1)
     }
 }
 #endif

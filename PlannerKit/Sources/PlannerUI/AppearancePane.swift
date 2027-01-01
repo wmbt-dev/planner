@@ -42,7 +42,7 @@ internal struct AppearancePane: View {
             }
             LabeledContent("Preview") { WombatThinking() }
             #if os(macOS)
-            // The wombat there is this one standing still: in the style, the movement and the look picked above.
+            // The wombat there is this one standing still, in the style and the movement picked above, looking right.
             Picker("Menu Bar Icon", selection: $menuBarIsWombat) {
                 Text("Calendar").tag(false)
                 Text("Wombat").tag(true)

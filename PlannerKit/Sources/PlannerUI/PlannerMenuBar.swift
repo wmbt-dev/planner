@@ -12,19 +12,18 @@ public struct PlannerMenuBar: Scene {
     @AppStorage(PlannerAppDelegate.menuBarWombatKey)
     private var isWombat = false
 
-    // The wombat settings of the Appearance pane, with its defaults: the item follows them at once.
+    // The wombat settings of the Appearance pane, with its defaults: the item follows them at once. Not the
+    // side it looks to: in the menu bar it looks right.
     @AppStorage(WombatStyle.defaultsKey)
     private var style = WombatStyle.pixel
     @AppStorage(WombatThought.defaultsKey)
     private var thought = WombatThought.earTwitch
-    @AppStorage(WombatThinking.looksLeftKey)
-    private var looksLeft = true
 
     public var body: some Scene {
         MenuBarExtra(isInserted: $isShown) {
             MenuBarContent(model: model)
         } label: {
-            if isWombat, let wombat = MenuBarWombat(style: style, thought: thought, looksLeft: looksLeft).icon {
+            if isWombat, let wombat = MenuBarWombat(style: style, thought: thought).icon {
                 Image(nsImage: wombat)
                     .accessibilityLabel("Planner")
             } else {
