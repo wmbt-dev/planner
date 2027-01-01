@@ -16,6 +16,8 @@ internal final class MenuBarToday {
 
     /// The entries of today as read, before the set and the hidden events are applied.
     private var entries: [TimelineEntry] = []
+    /// The calendars as last read here: the model's are read only when a window loads.
+    private var calendars: [CalendarInfo] = []
     /// The moment the menu shows; moves on every minute.
     private var now = Date.now
 
@@ -25,7 +27,7 @@ internal final class MenuBarToday {
 
     /// What the menu bar item shows, in the calendar set `model` has picked.
     internal func day(of model: DayModel) -> MenuBarDay {
-        MenuBarDay(WidgetShare.visible(entries, calendars: model.calendars, state: model.saved), at: now)
+        MenuBarDay(WidgetShare.visible(entries, calendars: calendars, state: model.saved), at: now)
     }
 
     /// Reads today again. Fixtures stay out of the menu bar.
@@ -34,8 +36,10 @@ internal final class MenuBarToday {
             return
         }
         let today = Date.now
+        calendars = await store.calendars
         entries = await store.entries(on: [today])[today] ?? []
-        now = today
+        // Not `today`: a minute may have ticked during the read, and the older time would bring back what is over.
+        now = .now
     }
 
     /// A minute has passed: what is over leaves the list.

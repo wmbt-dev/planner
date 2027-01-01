@@ -13,6 +13,11 @@ internal final class UpdaterRelaunch: NSObject, SPUUpdaterDelegate {
         MainActor.assumeIsolated { AppUpdater.isRelaunching = true }
     }
 
+    /// The install did not go through: the app stays, and Quit leaves it in the menu bar again.
+    internal func updater(_: SPUUpdater, didAbortWithError _: any Error) {
+        MainActor.assumeIsolated { AppUpdater.isRelaunching = false }
+    }
+
     deinit {
         // Nothing to release; SwiftLint's required_deinit wants it stated.
     }

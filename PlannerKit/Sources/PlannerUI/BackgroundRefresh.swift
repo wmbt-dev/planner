@@ -87,7 +87,17 @@ internal enum BackgroundRefresh {
     internal static func run(_ model: DayModel) async {
         await schedule()
         model.reload()
-        await replan(model).value
+        var plan = replan(model)
+        while !Task.isCancelled {
+            let current = plan
+            // The system ended the wake early: the plan is dropped with it.
+            await withTaskCancellationHandler { await current.value } onCancel: { current.cancel() }
+            // A change that arrived meanwhile started a newer plan and dropped this one: wait for that one.
+            guard let latest = replanning, latest != current else {
+                break
+            }
+            plan = latest
+        }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
