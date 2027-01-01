@@ -14,10 +14,22 @@ internal struct ReminderRowView: View {
 
     internal let row: ReminderSection.Row
     internal let model: DayModel
-    @Environment(\.reminderListEdge)
-    private var listEdge
-    /// How far a swipe has slid the row past the leading edge of the list.
-    @State private var slid = 0.0
+    @Environment(\.reminderRowEdge)
+    private var rowEdge
+    /// How far a swipe has slid the row from where it rests: to the trailing side, or below zero to the leading one.
+    @State private var slide = 0.0
+
+    /// Added to the leading padding while the row is swiped. Slid to the leading side, which in a narrow panel
+    /// takes a short title off the screen, the content stays where it was, so the title truncates; slid to the
+    /// trailing side, the row's own padding goes, so only the system's space is left after the button.
+    private var leadingShift: Double {
+        slide < 0 ? -slide : -min(slide, Self.horizontalPadding)
+    }
+
+    /// As `leadingShift`, for the padding before the buttons of the trailing edge.
+    private var trailingShift: Double {
+        slide < 0 ? -min(-slide, Self.horizontalPadding) : 0
+    }
 
     private var dueText: String? {
         row.due.map { due in
@@ -52,19 +64,18 @@ internal struct ReminderRowView: View {
             }
             .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
         }
-        // A swipe slides the whole row aside by the width of its buttons, which in a narrow panel takes a short
-        // title off the screen: the content gives way by as much, so the title stays and truncates.
-        .padding(.leading, slid)
+        .padding(.leading, leadingShift)
+        .padding(.trailing, trailingShift)
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)
         .background(
             Color.primary.opacity(isSelected ? Self.selectedOpacity : 0),
             in: .rect(cornerRadius: Self.cornerRadius)
         )
-        .onGeometryChange(for: Double.self) { [listEdge] proxy in
-            max(0, listEdge - proxy.frame(in: .global).minX)
+        .onGeometryChange(for: Double.self) { [rowEdge] proxy in
+            rowEdge.map { proxy.frame(in: .global).minX - $0 } ?? 0
         } action: { distance in
-            slid = distance
+            slide = distance
         }
         .modifier(ReminderLinkDrag(item: row.item))
         .contextMenu {
