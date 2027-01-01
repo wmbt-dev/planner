@@ -19,6 +19,11 @@ internal struct AppearancePane: View {
     @AppStorage(WombatThinking.looksLeftKey)
     private var looksLeft = true
 
+    #if os(macOS)
+    @AppStorage(PlannerAppDelegate.menuBarWombatKey)
+    private var menuBarIsWombat = false
+    #endif
+
     @AppStorage(TimelineStrip.rowsKey)
     private var allDayRows = TimelineStrip.defaultRows
 
@@ -36,6 +41,13 @@ internal struct AppearancePane: View {
                 Text("Right").tag(false)
             }
             LabeledContent("Preview") { WombatThinking() }
+            #if os(macOS)
+            // The wombat there is this one standing still: in the style, the movement and the look picked above.
+            Picker("Menu Bar Icon", selection: $menuBarIsWombat) {
+                Text("Calendar").tag(false)
+                Text("Wombat").tag(true)
+            }
+            #endif
         } header: {
             Text("Wombat")
         } footer: {

@@ -10,8 +10,6 @@ internal struct GeneralPane: View {
     private var keepsRunning = true
     @AppStorage(PlannerAppDelegate.showsMenuBarKey)
     private var showsMenuBar = true
-    @AppStorage(PlannerAppDelegate.menuBarWombatKey)
-    private var iconIsWombat = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     private var loginItem: Binding<Bool> {
@@ -41,11 +39,6 @@ internal struct GeneralPane: View {
             }
             Section {
                 Toggle("Show in Menu Bar", isOn: $showsMenuBar)
-                Picker("Menu Bar Icon", selection: $iconIsWombat) {
-                    Text("Calendar").tag(false)
-                    Text("Wombat").tag(true)
-                }
-                .disabled(!showsMenuBar)
             } footer: {
                 Text("Without the menu bar item Quit really quits Planner, and it opens with a window at login.")
             }
