@@ -14,7 +14,7 @@ internal struct PlannerApp: App {
     private static let defaultHeight = 760.0
 
     #if os(macOS)
-    /// Quits with the last window when the user chose not to keep the app running.
+    /// Keeps the app in the menu bar after Quit, or quits it with the last window, as the user chose.
     @NSApplicationDelegateAdaptor(PlannerAppDelegate.self)
     private var appDelegate
     #endif
@@ -34,6 +34,7 @@ internal struct PlannerApp: App {
         Settings {
             SettingsView(model: model)
         }
+        PlannerMenuBar(model: model)
         #endif
     }
 }

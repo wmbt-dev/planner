@@ -15,8 +15,9 @@ internal struct GeneralPane: View {
                 Toggle("Keep Running in the Background", isOn: $keepsRunning)
             } footer: {
                 Text("""
-                    Planner stays open after its last window is closed: its notifications and Dock icon stay \
-                    current. Turned off, it quits with its last window.
+                    Planner stays open after its last window is closed, and Quit leaves it in the menu bar: \
+                    its notifications stay current. To quit it there, choose Quit Planner in its menu bar item. \
+                    Turned off, it quits with its last window.
                     """)
             }
             Section {

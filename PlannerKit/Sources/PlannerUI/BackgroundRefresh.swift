@@ -7,14 +7,15 @@ import PlannerCore
 import SwiftUI
 import WidgetKit
 
-/// Keeps the app current with no window on screen: the Mac app runs on after its last window is closed, and the
-/// system wakes the iPhone and iPad app now and then.
+/// Keeps the app current with no window on screen: the Mac app runs on after its last window is closed and, in
+/// the menu bar, after Quit; the system wakes the iPhone and iPad app now and then.
 @preconcurrency
 @MainActor
 internal enum BackgroundRefresh {
     private static let reloadDebounce = 0.3
     private static let replanDebounce = 2.0
     private static let hour = 3_600.0
+    private static let minute = 60.0
     /// Listed under `BGTaskSchedulerPermittedIdentifiers` in the app's Info.plist.
     internal static let taskID = (Bundle.main.bundleIdentifier ?? "") + ".refresh"
 
@@ -38,13 +39,21 @@ internal enum BackgroundRefresh {
                 model.reload()
                 #if os(macOS)
                 // A window draws the icon itself, in the appearance the user picked for the app.
-                if !NSApplication.shared.windows.contains(where: \.isVisible) {
+                if PlannerAppDelegate.windows.isEmpty {
                     DockDateModifier.show(isDark: NSApplication.shared.effectiveAppearance.name == .darkAqua)
                 }
+                Task { await MenuBarToday.shared.read(for: model) }
                 #endif
             },
             changes(debounce: replanDebounce).sink { _ in replan(model) },
         ]
+        #if os(macOS)
+        // The menu bar item: today now, and every minute what is over leaves its list.
+        Task { await MenuBarToday.shared.read(for: model) }
+        following.append(
+            Timer.publish(every: minute, on: .main, in: .common).autoconnect().sink { _ in MenuBarToday.shared.tick() }
+        )
+        #endif
     }
 
     /// Plans the notifications again with the settings as saved. A plan still being read is dropped, so an older

@@ -10,6 +10,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
 - Planner stays current in the background: the Mac app keeps its notifications and Dock icon up to date with its window closed, unless you turn that off, and can open at login (Settings, General); iPhone and iPad refresh notifications and widgets in the background, planned two months ahead.
+- A menu bar item on the Mac with what is left of today and a Join button for the meeting that is on or next. With Keep Running in the Background on, Quit leaves Planner in the menu bar, where it keeps notifications current; Quit Planner in its menu quits it.
 
 ## 1.0
 

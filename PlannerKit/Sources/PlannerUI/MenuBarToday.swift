@@ -1,0 +1,47 @@
+#if os(macOS)
+import Foundation
+import Observation
+import PlannerCore
+
+/// Today for the menu bar item, read by itself: the model holds the days a window looks at, and there may be
+/// no window. `BackgroundRefresh` keeps it current.
+@preconcurrency
+@MainActor
+@Observable
+internal final class MenuBarToday {
+    internal static let shared = MenuBarToday()
+
+    /// The entries of today as read, before the set and the hidden events are applied.
+    private var entries: [TimelineEntry] = []
+    /// The moment the menu shows; moves on every minute.
+    private var now = Date.now
+
+    private init() {
+        // One for the app.
+    }
+
+    /// What the menu bar item shows, in the calendar set `model` has picked.
+    internal func day(of model: DayModel) -> MenuBarDay {
+        MenuBarDay(WidgetShare.visible(entries, calendars: model.calendars, state: model.saved), at: now)
+    }
+
+    /// Reads today again. Fixtures stay out of the menu bar.
+    internal func read(for model: DayModel) async {
+        guard let store = model.store, model.showsRealData else {
+            return
+        }
+        let today = Date.now
+        entries = await store.entries(on: [today])[today] ?? []
+        now = today
+    }
+
+    /// A minute has passed: what is over leaves the list.
+    internal func tick() {
+        now = .now
+    }
+
+    deinit {
+        // Nothing to release; SwiftLint's required_deinit wants it stated.
+    }
+}
+#endif
