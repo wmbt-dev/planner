@@ -9,6 +9,7 @@ private let rowInsets = EdgeInsets(top: 1, leading: margin, bottom: 1, trailing:
 /// as the stack in a scroll view it replaces: no separators, no background, no minimum row height.
 internal struct ReminderList<Content: View>: View {
     @ViewBuilder internal let content: Content
+    @State private var edge = 0.0
 
     internal var body: some View {
         List {
@@ -21,5 +22,12 @@ internal struct ReminderList<Content: View>: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.vertical, margin, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 0)
+        .onGeometryChange(for: Double.self) { $0.frame(in: .global).minX } action: { edge = $0 }
+        .environment(\.reminderListEdge, edge)
     }
+}
+
+extension EnvironmentValues {
+    /// The leading edge of the `ReminderList` around, in the window: a row swiped past it pulls its content back.
+    @Entry internal var reminderListEdge = 0.0
 }

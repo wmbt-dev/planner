@@ -14,6 +14,10 @@ internal struct ReminderRowView: View {
 
     internal let row: ReminderSection.Row
     internal let model: DayModel
+    @Environment(\.reminderListEdge)
+    private var listEdge
+    /// How far a swipe has slid the row past the leading edge of the list.
+    @State private var slid = 0.0
 
     private var dueText: String? {
         row.due.map { due in
@@ -48,12 +52,20 @@ internal struct ReminderRowView: View {
             }
             .modifier(EntrySelection(entryID: entry.id, isSelected: isSelected, model: model))
         }
+        // A swipe slides the whole row aside by the width of its buttons, which in a narrow panel takes a short
+        // title off the screen: the content gives way by as much, so the title stays and truncates.
+        .padding(.leading, slid)
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, Self.verticalPadding)
         .background(
             Color.primary.opacity(isSelected ? Self.selectedOpacity : 0),
             in: .rect(cornerRadius: Self.cornerRadius)
         )
+        .onGeometryChange(for: Double.self) { [listEdge] proxy in
+            max(0, listEdge - proxy.frame(in: .global).minX)
+        } action: { distance in
+            slid = distance
+        }
         .modifier(ReminderLinkDrag(item: row.item))
         .contextMenu {
             Button("Edit", systemImage: "pencil") { model.edit(entry.id) }
@@ -62,18 +74,25 @@ internal struct ReminderRowView: View {
             Button("Delete", systemImage: "trash", role: .destructive) { model.deleting = (entry, false) }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button(
-                entry.isCompleted ? "Uncomplete" : "Complete",
-                systemImage: entry.isCompleted ? "circle" : "checkmark.circle"
-            ) { model.toggleCompleted(entry.id) }
-                .tint(tint)
+            // Symbols only, named for VoiceOver: with their titles the buttons take most of a narrow panel.
+            Button { model.toggleCompleted(entry.id) } label: {
+                Image(systemName: entry.isCompleted ? "circle" : "checkmark.circle")
+                    .accessibilityLabel(entry.isCompleted ? "Uncomplete" : "Complete")
+            }
+            .tint(tint)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // Red, but not the destructive role: with it the list takes the row away at once, before the answer
             // to the question Delete asks.
-            Button("Delete", systemImage: "trash") { model.deleting = (entry, false) }
-                .tint(.red)
-            Button("Edit", systemImage: "pencil") { model.edit(entry.id) }
+            Button { model.deleting = (entry, false) } label: {
+                Image(systemName: "trash")
+                    .accessibilityLabel("Delete")
+            }
+            .tint(.red)
+            Button { model.edit(entry.id) } label: {
+                Image(systemName: "pencil")
+                    .accessibilityLabel("Edit")
+            }
         }
     }
 }
