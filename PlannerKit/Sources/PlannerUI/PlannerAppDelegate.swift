@@ -16,8 +16,6 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     private static let launchData: AEKeyword = 0x7072_6474
     private static let loginItem: OSType = 0x6C67_6974
 
-    /// The windows that show the planner, open or closed, see `PlannerWindowMark`. Held weakly.
-    internal static let plannerWindows = NSHashTable<NSWindow>.weakObjects()
     /// Quit Planner in the menu bar item was chosen: the app really quits.
     private static var isQuitting = false
 
@@ -39,7 +37,7 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     @discardableResult
     internal static func showInDock() -> Bool {
         setDockIcon(true)
-        guard windows.contains(where: plannerWindows.contains) else {
+        guard windows.contains(where: isPlanner) else {
             return false
         }
         comeToFront(settings: false)
@@ -55,13 +53,19 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
             // Not the cooperative `activate()`: the system may decline it for an app that was in the menu bar
             // only, and the window then opens behind the app the user was in.
             NSApplication.shared.activate(ignoringOtherApps: true)
-            let wanted = windows.filter { plannerWindows.contains($0) != settings }
+            let wanted = windows.filter { isPlanner($0) != settings }
             let window = wanted.first(where: \.isOnActiveSpace) ?? wanted.first
             // Also takes it out of the Dock when it is minimised.
             window?.makeKeyAndOrderFront(nil)
             // In front even if the system did not make the app active.
             window?.orderFrontRegardless()
         }
+    }
+
+    /// Whether `window` shows the planner: SwiftUI names each window of a group after the group's id. Not a view
+    /// in the window that reports it: one behind the planner's root view broke the agenda's paging.
+    private static func isPlanner(_ window: NSWindow) -> Bool {
+        window.identifier?.rawValue.hasPrefix(PlannerCommands.windowID) == true
     }
 
     /// Quits for good, whatever the setting says.
