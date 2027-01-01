@@ -7,18 +7,21 @@ internal struct DockDateModifier: ViewModifier {
     @Environment(\.colorScheme)
     private var colorScheme
 
-    internal func body(content: Content) -> some View {
-        content
-            .task(id: colorScheme) { show() }
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in show() }
-    }
-
-    private func show() {
+    /// Draws today's date on the Dock icon; `BackgroundRefresh` calls it when no window is there to.
+    internal static func show(isDark: Bool) {
         let tile = NSApplication.shared.dockTile
-        let view = NSHostingView(rootView: DockDateIcon(date: .now, isDark: colorScheme == .dark))
+        let view = NSHostingView(rootView: DockDateIcon(date: .now, isDark: isDark))
         view.frame = NSRect(origin: .zero, size: tile.size)
         tile.contentView = view
         tile.display()
+    }
+
+    internal func body(content: Content) -> some View {
+        content
+            .task(id: colorScheme) { Self.show(isDark: colorScheme == .dark) }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                Self.show(isDark: colorScheme == .dark)
+            }
     }
 }
 
