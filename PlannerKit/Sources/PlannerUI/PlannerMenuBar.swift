@@ -6,9 +6,8 @@ import SwiftUI
 /// the app. Add it to the app's scenes.
 public struct PlannerMenuBar: Scene {
     private let model: DayModel
-    /// Also turned off by the system when the user drags the item out of the menu bar.
-    @AppStorage(PlannerAppDelegate.showsMenuBarKey)
-    private var isShown = true
+    @AppStorage(MenuBarPresence.defaultsKey)
+    private var presence = MenuBarPresence.always
     @AppStorage(PlannerAppDelegate.menuBarWombatKey)
     private var isWombat = false
 
@@ -19,8 +18,20 @@ public struct PlannerMenuBar: Scene {
     @AppStorage(WombatThought.defaultsKey)
     private var thought = WombatThought.earTwitch
 
+    /// Whether the item is in the menu bar now. The system turns it off when the user drags the item out of
+    /// the menu bar: then the pick is Never.
+    private var isInserted: Binding<Bool> {
+        Binding {
+            presence.showsItem(hasDockIcon: MenuBarToday.shared.hasDockIcon)
+        } set: { isShown in
+            if !isShown {
+                presence = .never
+            }
+        }
+    }
+
     public var body: some Scene {
-        MenuBarExtra(isInserted: $isShown) {
+        MenuBarExtra(isInserted: isInserted) {
             MenuBarContent(model: model)
         } label: {
             if isWombat, let wombat = MenuBarWombat(style: style, thought: thought).icon {
@@ -30,9 +41,9 @@ public struct PlannerMenuBar: Scene {
                 Label("Planner", systemImage: "calendar")
             }
         }
-        // Hidden while the app was in the menu bar only: back to the Dock, or nothing of it would be left to see.
-        .onChange(of: isShown) {
-            if !isShown {
+        // Never, picked while the app was in the menu bar only: back to the Dock, or nothing of it is left to see.
+        .onChange(of: presence) {
+            if presence == .never {
                 PlannerAppDelegate.showInDock()
             }
         }

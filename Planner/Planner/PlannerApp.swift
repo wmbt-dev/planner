@@ -14,7 +14,7 @@ internal struct PlannerApp: App {
     private static let defaultHeight = 760.0
 
     #if os(macOS)
-    /// Keeps the app in the menu bar after Quit, or quits it with the last window, as the user chose.
+    /// Keeps the app in the menu bar after Quit, or quits it, as the user chose.
     @NSApplicationDelegateAdaptor(PlannerAppDelegate.self)
     private var appDelegate
     #endif

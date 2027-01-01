@@ -3,13 +3,16 @@ import Foundation
 import Observation
 import PlannerCore
 
-/// Today for the menu bar item, read by itself: the model holds the days a window looks at, and there may be
-/// no window. `BackgroundRefresh` keeps it current.
+/// What the menu bar item needs to know: whether the app is in the Dock, and today, read by itself, since the
+/// model holds the days a window looks at and there may be no window. `BackgroundRefresh` keeps today current.
 @preconcurrency
 @MainActor
 @Observable
 internal final class MenuBarToday {
     internal static let shared = MenuBarToday()
+
+    /// Whether the app is in the Dock; without it only the menu bar item is left. `PlannerAppDelegate` sets it.
+    internal var hasDockIcon = true
 
     /// The entries of today as read, before the set and the hidden events are applied.
     private var entries: [TimelineEntry] = []

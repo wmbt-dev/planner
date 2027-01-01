@@ -1,17 +1,13 @@
 #if os(macOS)
 import AppKit
 import AppUpdates
+import PlannerCore
 
-/// The Mac app's delegate: decides whether Planner runs on after its last window is closed and after Quit,
-/// and moves it between the Dock and the menu bar.
+/// The Mac app's delegate: decides whether Planner runs on after Quit, and moves it between the Dock and the
+/// menu bar. Closing the last window never quits it.
 @preconcurrency
 @MainActor
 public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
-    /// Whether the app keeps running with no window, in the defaults; on until the user turns it off.
-    /// Not synced: it belongs to one Mac.
-    internal static let keepsRunningKey = "keepsRunningInBackground"
-    /// Whether the menu bar item is shown, in the defaults; on until the user hides it. Not synced either.
-    internal static let showsMenuBarKey = "showsMenuBarItem"
     /// Whether the menu bar item's icon is the wombat, in the defaults; the calendar until the user picks it.
     internal static let menuBarWombatKey = "menuBarIconIsWombat"
     /// The reason a quit event carries when the system logs out, restarts or shuts down: "why?".
@@ -23,13 +19,9 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     /// Quit Planner in the menu bar item was chosen: the app really quits.
     private static var isQuitting = false
 
-    private static var keepsRunning: Bool {
-        UserDefaults.standard.object(forKey: keepsRunningKey) as? Bool ?? true
-    }
-
-    /// Whether the app may run with the menu bar item alone. Never with the item hidden: it would be invisible.
+    /// Whether the app may run with the menu bar item alone. Never without the item: it would be invisible.
     private static var staysInMenuBar: Bool {
-        keepsRunning && UserDefaults.standard.object(forKey: showsMenuBarKey) as? Bool ?? true
+        MenuBarPresence(in: .standard).keepsRunningAfterQuit
     }
 
     /// The windows of the app the user can see: not the menu bar item's own.
@@ -41,7 +33,7 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     /// without one the caller opens one.
     @discardableResult
     internal static func showInDock() -> Bool {
-        NSApplication.shared.setActivationPolicy(.regular)
+        setDockIcon(true)
         NSApplication.shared.activate()
         let planner = windows.first { $0.identifier?.rawValue.hasPrefix(PlannerCommands.windowID) == true }
         planner?.makeKeyAndOrderFront(nil)
@@ -57,11 +49,16 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
     /// Closes the windows and leaves only the menu bar item: no Dock icon, and the app runs on.
     private static func hide() {
         windows.forEach { $0.close() }
-        NSApplication.shared.setActivationPolicy(.accessory)
+        setDockIcon(false)
     }
 
-    /// Opened at login with the setting on, the app starts in the menu bar with no window; with the menu bar
-    /// item hidden it shows its window.
+    /// Gives the app its Dock icon or takes it away, and tells the menu bar item, which may show only without.
+    private static func setDockIcon(_ isShown: Bool) {
+        NSApplication.shared.setActivationPolicy(isShown ? .regular : .accessory)
+        MenuBarToday.shared.hasDockIcon = isShown
+    }
+
+    /// Opened at login, the app starts in the menu bar with no window; with no menu bar item it shows its window.
     public func applicationDidFinishLaunching(_: Notification) {
         let launch = NSAppleEventManager.shared().currentAppleEvent
         if Self.staysInMenuBar, launch?.paramDescriptor(forKeyword: Self.launchData)?.enumCodeValue == Self.loginItem {
@@ -70,13 +67,8 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Quits with the last window when the user turned Keep Running in the Background off.
-    public func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
-        !Self.keepsRunning
-    }
-
-    /// With the setting on, Quit leaves the app in the menu bar. It really quits with the menu bar item hidden,
-    /// from the item, for an update, and when the system logs out, restarts or shuts down.
+    /// Quit leaves the app in the menu bar. It really quits with no menu bar item, from the item, for an update,
+    /// and when the system logs out, restarts or shuts down.
     public func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
         let bySystem = NSAppleEventManager.shared().currentAppleEvent?
             .attributeDescriptor(forKeyword: Self.quitReason) != nil
@@ -89,7 +81,7 @@ public final class PlannerAppDelegate: NSObject, NSApplicationDelegate {
 
     /// The app was opened again while it was in the menu bar only: back to the Dock, and the system opens a window.
     public func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
-        NSApplication.shared.setActivationPolicy(.regular)
+        Self.setDockIcon(true)
         return true
     }
 
