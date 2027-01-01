@@ -2,11 +2,14 @@
 import ServiceManagement
 import SwiftUI
 
-/// The General settings pane, on the Mac only: whether Planner runs on with no window, and the switch that has
-/// the Mac open it at login. The system keeps the answer to the second, and it is off until asked.
+/// The General settings pane, on the Mac only: whether Planner runs on with no window, whether its menu bar
+/// item is shown, and the switch that has the Mac open it at login. The system keeps the answer to the last,
+/// and it is off until asked.
 internal struct GeneralPane: View {
     @AppStorage(PlannerAppDelegate.keepsRunningKey)
     private var keepsRunning = true
+    @AppStorage(PlannerAppDelegate.showsMenuBarKey)
+    private var showsMenuBar = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     internal var body: some View {
@@ -19,6 +22,11 @@ internal struct GeneralPane: View {
                     its notifications stay current. To quit it there, choose Quit Planner in its menu bar item. \
                     Turned off, it quits with its last window.
                     """)
+            }
+            Section {
+                Toggle("Show in Menu Bar", isOn: $showsMenuBar)
+            } footer: {
+                Text("Without the menu bar item Quit really quits Planner, and it opens with a window at login.")
             }
             Section {
                 Toggle(
