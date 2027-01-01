@@ -9,7 +9,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 ### New
 
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
-- Planner stays current in the background: the Mac app keeps its notifications and Dock icon up to date with its window closed and can open at login (Settings, Notifications); iPhone and iPad refresh notifications and widgets in the background, planned two months ahead.
+- Planner stays current in the background: the Mac app keeps its notifications and Dock icon up to date with its window closed and can open at login (Settings, General); iPhone and iPad refresh notifications and widgets in the background, planned two months ahead.
 
 ## 1.0
 

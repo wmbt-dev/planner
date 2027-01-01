@@ -47,13 +47,6 @@ internal struct NotificationsPane: View {
                     to avoid getting each one twice.
                     """)
             }
-            #if os(macOS)
-            Section {
-                LoginItemToggle()
-            } footer: {
-                Text("Planner keeps running after its window is closed: its notifications and Dock icon stay current.")
-            }
-            #endif
             CalendarToggles(calendars: model.calendars, titlePrefix: "Notify for ", selection: notified)
         }
         .formStyle(.grouped)
