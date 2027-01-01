@@ -17,6 +17,7 @@ internal struct WidgetRefresh: ViewModifier {
                     WidgetShare.publish()
                     WidgetShare.publish(weather: WeatherModel.shared.forecast(on: .now))
                     WidgetCenter.shared.reloadAllTimelines()
+                    Task { await BackgroundRefresh.schedule() }
                 }
             }
             .onOpenURL { url in

@@ -11,6 +11,8 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 - Show Completed is remembered for each reminder list; Today, Upcoming and Anytime keep their own.
 - Rename a reminder in the Reminders view by clicking its title: Return or a click elsewhere saves, Escape cancels.
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.
+- Planner stays current in the background: the Mac app keeps its notifications and Dock icon up to date with its window closed and can open at login (Settings, General); iPhone and iPad refresh notifications and widgets in the background, planned two months ahead.
+- A menu bar item on the Mac with what is left of today and a Join button for the meeting that is on or next. Quit leaves Planner running in the menu bar, where it keeps notifications current; Quit Planner in its menu quits it. Show in Menu Bar in Settings, General picks Always, In the Background (only after Quit or a login) or Never (Quit then quits). Menu Bar Icon in Settings, Appearance makes the item your wombat.
 
 ## 1.0
 
