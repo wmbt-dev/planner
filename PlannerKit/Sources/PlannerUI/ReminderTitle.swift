@@ -8,6 +8,8 @@ internal struct ReminderTitle: View {
     internal let model: DayModel
     /// What is typed over the title; `nil` while it is not edited.
     @State private var typed: String?
+    /// The title the field opened with: what is typed is compared with it, not with one that came in meanwhile.
+    @State private var opened = ""
     @FocusState private var isFocused: Bool
 
     private var canEdit: Bool {
@@ -49,7 +51,10 @@ internal struct ReminderTitle: View {
                 .pointerStyle(.horizontalText)
                 #endif
                 // On the text only: the rest of the row still opens the details, and the row still drags.
-                .onTapGesture { typed = row.item.title }
+                .onTapGesture {
+                    opened = row.item.title
+                    typed = opened
+                }
                 .accessibilityAddTraits(.isButton)
         } else {
             // A click goes through to the selection behind the row.
@@ -62,8 +67,8 @@ internal struct ReminderTitle: View {
             return
         }
         self.typed = nil
-        if let title = row.item.title(typed: typed) {
-            model.rename(row.entry, to: title)
+        if let title = ReminderItem.title(typed: typed, over: opened) {
+            model.rename(row.id, to: title)
         }
     }
 }

@@ -2,20 +2,19 @@ import PlannerCore
 import Testing
 
 @Test(arguments: [
-    ("Bread", String?.some("Bread")),
-    ("  Bread \n", "Bread"),
+    ("Milk", "Bread", String?.some("Bread")),
+    ("Milk", "  Bread \n", "Bread"),
     // Nothing to save: left as it was, or emptied, which cancels.
-    ("Milk", nil),
-    (" Milk ", nil),
-    ("", nil),
-    (" \n", nil),
+    ("Milk", "Milk", nil),
+    ("Milk", " Milk ", nil),
+    ("Milk", "", nil),
+    ("Milk", " \n", nil),
+    // A title Reminders holds with white space around it: untouched, or only its white space changed.
+    (" Milk ", " Milk ", nil),
+    (" Milk ", "  Milk  ", nil),
+    (" Milk ", "Milk", nil),
+    (" Milk ", " Bread ", "Bread"),
 ])
-internal func aTypedTitleIsSavedOnlyWhenItChangesTheTitle(typed: String, saved: String?) {
-    #expect(ReminderItem(id: "1", title: "Milk", calendarID: "home").title(typed: typed) == saved)
-}
-
-/// A title Reminders holds with white space around it, opened and left as it is.
-@Test
-internal func anUntouchedTitleWithSpaceAroundItSavesNothing() {
-    #expect(ReminderItem(id: "1", title: " Milk ", calendarID: "home").title(typed: " Milk ") == nil)
+internal func aTypedTitleIsSavedOnlyWhenItChangesTheTitle(title: String, typed: String, saved: String?) {
+    #expect(ReminderItem.title(typed: typed, over: title) == saved)
 }

@@ -75,9 +75,11 @@ extension DayModel {
         remindersPane.reads += 1
         let read = remindersPane.reads
         let items = await store.allReminders(includingCompleted: showsCompletedReminders)
-        // Not a read that a newer one overtook, as one for another page's Show Completed: its task may not be
-        // the view's, and is then not cancelled.
-        if !Task.isCancelled, read == remindersPane.reads {
+        // Not a read that started before the one on screen, as one for another page's Show Completed: its task
+        // may not be the view's, and is then not cancelled. One that a newer read has only started after is
+        // shown until that one is back, so whoever waits for this read finds its reminders.
+        if !Task.isCancelled, read > remindersPane.shownRead {
+            remindersPane.shownRead = read
             remindersPane.items = items
         }
     }
@@ -114,18 +116,17 @@ extension DayModel {
         }
     }
 
-    /// Gives a reminder of the Reminders view a new title and saves that to Reminders. A failed save says why in
-    /// an alert; fixtures stay as they are.
-    internal func rename(_ entry: TimelineEntry, to title: String) {
+    /// Gives a reminder of the Reminders view a new title and saves that to Reminders: the title alone, in one
+    /// step of the store. A save that fails, as for a reminder that is gone or in a list that takes no changes,
+    /// says why in an alert; fixtures stay as they are.
+    internal func rename(_ reminderID: String, to title: String) {
+        guard let store, showsRealData else {
+            return
+        }
         Task {
-            // The reminder as Reminders has it, so that only its title changes.
-            let details = await details(of: entry)
-            guard details.isEditable, case .reminder(var draft) = details.draft else {
-                return
-            }
-            draft.title = title
             do {
-                try await save(.reminder(draft), over: entry, span: .thisEvent)
+                try await store.setTitle(title, reminderID: reminderID)
+                reload()
             } catch {
                 remindersPane.saveError = error.localizedDescription
             }
