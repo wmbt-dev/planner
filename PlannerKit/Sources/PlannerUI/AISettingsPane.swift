@@ -2,11 +2,13 @@ import AIClient
 import PlannerCore
 import SwiftUI
 
-/// The settings pane for the user's own API key: where it is kept, what is sent with it, and a test.
+/// The settings pane for reading text: which provider reads it, its key and model, what is sent, and a test.
 internal struct AISettingsPane: View {
     private static let promptHeight = 220.0
 
     internal let model: DayModel
+    @AppStorage(AIProvider.defaultsKey)
+    private var provider = AIProvider.claude
     @AppStorage(ClaudeModel.defaultsKey)
     private var chosen = ClaudeModel.opus
     /// The user's wording of the rules; empty while they are the usual ones.
@@ -14,7 +16,7 @@ internal struct AISettingsPane: View {
     private var ownRules = ""
     @AppStorage(SummaryPrompt.briefDefaultsKey)
     private var showsBrief = false
-    @State private var key = APIKeyStore.read() ?? ""
+    @State private var key = APIKeyStore.read(for: .chosen) ?? ""
     @State private var status: String?
     @State private var isTesting = false
 
@@ -29,16 +31,12 @@ internal struct AISettingsPane: View {
     internal var body: some View {
         Form {
             Section {
-                SecureField("Claude API Key", text: $key)
-                    .onChange(of: key, save)
-                Picker("Model", selection: $chosen) {
-                    ForEach([ClaudeModel.opus, .sonnet, .haiku, .fable]) { Text($0.name).tag($0) }
-                }
+                fields
                 LabeledContent {
                     Button("Test") {
                         Task { await test() }
                     }
-                    .disabled(key.isEmpty || isTesting)
+                    .disabled(isTesting || (provider.needsKey ? key.isEmpty : provider.unavailability != nil))
                 } label: {
                     Text(status ?? "")
                 }
@@ -46,9 +44,8 @@ internal struct AISettingsPane: View {
                 Text(
                     """
                     New from Text sends the line you type, the current date and time, your time zone and locale, and \
-                    the names of the calendars and reminder lists you can add to. It goes from this device straight \
-                    to the Claude API of Anthropic, with your key and at your cost. New from Text sends nothing else \
-                    from your calendars. The key is kept in your iCloud Keychain. Test sends a sample line the same way.
+                    the names of the calendars and reminder lists you can add to. \(destination) New from Text \
+                    sends nothing else from your calendars. Test sends a sample line the same way.
                     """
                 )
             }
@@ -79,6 +76,39 @@ internal struct AISettingsPane: View {
         }
     }
 
+    @ViewBuilder private var fields: some View {
+        Picker("Provider", selection: $provider) {
+            ForEach([AIProvider.claude, .apple, .openAI, .openRouter, .gemini]) { Text($0.name).tag($0) }
+        }
+        .onChange(of: provider) {
+            key = APIKeyStore.read(for: provider) ?? ""
+            status = nil
+        }
+        if provider.needsKey {
+            SecureField("API Key", text: $key)
+                .onChange(of: key, save)
+        } else {
+            LabeledContent("Apple Intelligence", value: provider.unavailability ?? "Available")
+        }
+        if provider == .claude {
+            Picker("Model", selection: $chosen) {
+                ForEach([ClaudeModel.opus, .sonnet, .haiku, .fable]) { Text($0.name).tag($0) }
+            }
+        } else if provider.needsKey {
+            AIModelField(provider: provider)
+                .id(provider)
+        }
+    }
+
+    private var destination: String {
+        provider.needsKey
+            ? """
+            It goes from this device straight to the API of \(provider.name), with your key and at your cost. \
+            Each provider has a key of its own, kept in your iCloud Keychain.
+            """
+            : "Apple Intelligence reads it on this device: nothing goes over the network and no key is needed."
+    }
+
     private var prompt: some View {
         Section {
             TextEditor(text: rules)
@@ -101,8 +131,12 @@ internal struct AISettingsPane: View {
     }
 
     private func save() {
+        // Choosing another provider loads its key into the field, which is no edit to save.
+        guard key != APIKeyStore.read(for: provider) ?? "" else {
+            return
+        }
         do {
-            try APIKeyStore.save(key)
+            try APIKeyStore.save(key, for: provider)
             status = nil
         } catch {
             status = "The key could not be saved: \(error.localizedDescription)"
@@ -115,7 +149,7 @@ internal struct AISettingsPane: View {
         status = "Testing…"
         do {
             _ = try await model.entries(fromText: "Lunch tomorrow at 1pm", slot: nil)
-            status = "The key works."
+            status = provider.needsKey ? "The key works." : "It works."
         } catch {
             status = error.localizedDescription
         }

@@ -1,39 +1,10 @@
 import Foundation
 
 /// The one type that talks to a language model: it sends instructions and a line of text to the Claude API
-/// and returns the JSON the model answers. A second provider, or a chat, gets a type of its own next to it.
+/// and returns the JSON the model answers. `AIProvider` picks between this and the other providers.
 public struct ClaudeClient: Sendable {
-    /// Why there is no answer, in words the user can act on.
-    public enum Failure: LocalizedError, Hashable {
-        case noAnswer
-        case noKey
-        case offline
-        case rateLimited
-        case rejectedKey
-        case status(Int)
-
-        public var errorDescription: String? {
-            switch self {
-            case .noAnswer:
-                "The answer could not be read. Try again, or word it differently."
-
-            case .noKey:
-                "Add your Claude API key in the settings, under AI."
-
-            case .offline:
-                "The Claude API could not be reached. Check the network connection and try again."
-
-            case .rateLimited:
-                "The key has reached its rate or spend limit. Wait a moment and try again."
-
-            case .rejectedKey:
-                "The Claude API rejected the key. Check it in the settings, under AI."
-
-            case .status(let code):
-                "The Claude API answered with error \(code). Try again later."
-            }
-        }
-    }
+    /// The failures all providers share.
+    public typealias Failure = AIFailure
 
     internal struct Reply: Decodable {
         internal let content: [Block]
@@ -48,9 +19,6 @@ public struct ClaudeClient: Sendable {
     /// Thinking counts too, so this is far above the few lines of the answer.
     private static let maxTokens = 4_096
     private static let success = 200
-    private static let unauthorized = 401
-    private static let forbidden = 403
-    private static let rateLimit = 429
 
     private let apiKey: String
     private let model: ClaudeModel
@@ -102,8 +70,7 @@ public struct ClaudeClient: Sendable {
     /// The model's JSON in a response, or the failure its status or its stop reason stands for.
     internal static func answer(in data: Data, status: Int) throws -> String {
         guard status == success else {
-            throw [unauthorized, forbidden].contains(status) ? Failure.rejectedKey
-                : status == rateLimit ? Failure.rateLimited : Failure.status(status)
+            throw Failure(status: status)
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

@@ -31,9 +31,8 @@ extension DayModel {
         guard readsText else {
             throw ClaudeClient.Failure.noKey
         }
-        // The app's second call to a language model, written as the one in `entries(fromText:slot:)`: with
-        // more providers the next line becomes `let answer = try await AIProvider.chosen`.
-        let answer = try await ClaudeClient(apiKey: APIKeyStore.read() ?? "", model: .chosen)
+        // The app's second call to a language model, written as the one in `entries(fromText:slot:)`.
+        let answer = try await AIProvider.chosen
             .answer(instructions: SummaryPrompt.instructions, text: request.text, schema: SummaryPrompt.schema)
         do {
             return try DaySummary(answer: answer, request: request)
