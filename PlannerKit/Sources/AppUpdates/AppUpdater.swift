@@ -14,8 +14,13 @@ public final class AppUpdater {
     /// The updater of this build, started on first use; nil in a build that does not update itself.
     public static let shared = AppUpdater()
 
+    /// The updater is quitting the app to install a version: the app must not stay in the menu bar instead.
+    public internal(set) static var isRelaunching = false
+
     #if canImport(Sparkle)
     private let controller: SPUStandardUpdaterController
+    /// Sparkle keeps its delegate weakly.
+    private let relaunch = UpdaterRelaunch()
 
     /// Whether the app looks for a new version by itself. Sparkle keeps the choice.
     public var checksAutomatically: Bool {
@@ -37,7 +42,11 @@ public final class AppUpdater {
         guard UpdateFeed.url(feed) != nil else {
             return nil
         }
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        controller = SPUStandardUpdaterController(
+            startingUpdater: true,
+            updaterDelegate: relaunch,
+            userDriverDelegate: nil
+        )
         #else
         return nil
         #endif

@@ -10,9 +10,9 @@ public enum NotificationPlan {
     public static let defaultLead = EntryAlert.Offset.fifteenMinutes.rawValue
     /// iOS keeps the 64 pending notifications of an app that fire soonest and drops the rest.
     public static let pendingLimit = 64
-    // shortcut: an app not opened for a week runs out of notifications, refresh in the background if that comes up.
-    /// How many days ahead are read.
-    public static let horizonDays = 7
+    /// How many days ahead are read: as many as fill the limit at one notification a day. A busier calendar
+    /// cannot use a day more, and a quieter one is planned two months ahead of the last refresh.
+    public static let horizonDays = pendingLimit
 
     /// The notifications still to come after `now`, the nearest first, at most `limit`.
     ///

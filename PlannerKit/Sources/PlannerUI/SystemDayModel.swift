@@ -8,5 +8,7 @@ import NotificationStore
 public func systemDayModel() -> DayModel {
     // Here, because the app makes its model while it launches: a tap on a notification that launched it arrives.
     LocalNotifications.shared.listen()
-    return DayModel(store: EventKitStore())
+    let model = DayModel(store: EventKitStore())
+    BackgroundRefresh.follow(model)
+    return model
 }

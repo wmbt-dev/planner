@@ -206,3 +206,15 @@ internal func hiddenEventsDoNotNotify() throws {
 
     #expect(fires(everything, state) == [9.75, 12, 13, 33.75])
 }
+
+@Test
+internal func theHorizonHoldsTheDaysThatFillTheLimitAtOneNotificationADay() {
+    let dayHours = 24.0
+    // An event at 10:00 on each of a hundred days.
+    let daily = NotificationSources(events: (0..<100).map { event("d\($0)", at: 10 + dayHours * Double($0)) })
+    let planned = fires(daily)
+
+    #expect(planned.count == NotificationPlan.pendingLimit)
+    // The last one planned is within the days that are read: a longer horizon would add nothing.
+    #expect(planned.last.map { $0 < nowHour + dayHours * Double(NotificationPlan.horizonDays) } == true)
+}

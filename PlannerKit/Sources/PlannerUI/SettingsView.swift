@@ -18,6 +18,8 @@ public struct SettingsView: View {
         #if os(macOS)
         TabView {
             // A new pane is one more Tab here, and one more link in the list below.
+            // Mac only: on iPhone and iPad it would be empty.
+            Tab("General", systemImage: "gearshape") { GeneralPane() }
             Tab("Calendar Sets", systemImage: "square.stack") { CalendarSetsPane(model: model) }
             Tab("Shortcuts", systemImage: "keyboard") { ShortcutSettingsView() }
             Tab("Appearance", systemImage: "paintbrush") { AppearancePane() }
