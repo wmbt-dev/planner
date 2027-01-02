@@ -24,23 +24,16 @@ extension DayModel {
     }
 
     /// Writes each proposed category into the notes of its reminder as a tag, see `ReminderTags`, and reads the
-    /// reminders again. One that got tags meanwhile is left alone; the first failed save stops the rest and is
-    /// said in an alert. Fixtures cannot be changed.
+    /// reminders again. The store checks and writes the reminder as it is then: one that got tags meanwhile, or
+    /// is gone, is left alone, and nothing but the tag line is written. The first failed save stops the rest
+    /// and is said in an alert. Fixtures cannot be changed.
     internal func apply(_ proposals: [CategoryProposal]) async {
         guard let store, showsRealData else {
             return
         }
         for proposal in proposals {
-            let item = proposal.reminder
-            let entry = TimelineEntry(id: item.id, title: item.title, kind: .reminder, calendarIDs: [item.calendarID])
-            let details = await details(of: entry)
-            guard details.isEditable, case .reminder(var draft) = details.draft,
-                  ReminderTags.tags(in: draft.notes).isEmpty else {
-                continue
-            }
-            draft.notes = ReminderTags.setting([proposal.category], in: draft.notes)
             do {
-                try await store.save(draft, over: entry)
+                try await store.setCategory(proposal.category, reminderID: proposal.reminder.id)
             } catch {
                 remindersPane.saveError = error.localizedDescription
                 break
