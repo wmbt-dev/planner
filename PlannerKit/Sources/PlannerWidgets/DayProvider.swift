@@ -79,13 +79,13 @@ internal struct DayProvider: AppIntentTimelineProvider {
             includesCompleted: !ticked.isEmpty,
             findsCallLinks: false
         )[now] ?? []
-        let visible = WidgetShare.visible(
-            read,
+        // Added before the widget's own rules, which hold for a ticked reminder as for any other.
+        let entries = WidgetShare.visible(
+            widgetEntries(read, ticked: await tickedReminders(ticked, in: store), calendar: calendar),
             calendars: calendars,
             state: WidgetShare.savedState(),
             hiding: hidden
         )
-        let entries = widgetEntries(visible, ticked: await tickedReminders(ticked, in: store), calendar: calendar)
         let moments = [now] + widgetReloads(entries, after: now, before: refresh, ticked: ticked)
         let weather = hidden.contains(.weather) ? nil : WidgetShare.weather(on: now, calendar: calendar)
         let wombat = hidden.contains(.wombat) ? nil : WidgetShare.wombatStyle()

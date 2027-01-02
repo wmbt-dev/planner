@@ -75,6 +75,25 @@ internal func widgetLeavesOutPartsTurnedOff() throws {
     #expect(WidgetPart.of(TimelineEntry(id: "birthday", title: "birthday", isAllDay: true)) == .allDayEvents)
 }
 
+/// A reminder the widget ticked and reads back, since it is on no day any more, keeps to the widget's rules.
+@Test
+internal func widgetRulesHoldForATickedReminderReadBack() throws {
+    let due = DateComponents(year: 2_026, month: 12, day: 23)
+    let late = ReminderItem(id: "late", title: "late", calendarID: "home", due: due, isCompleted: true)
+    let all = widgetEntries(try entries(), ticked: [late], calendar: try gregorian("UTC"))
+    var state = SavedState()
+    state.save(CalendarSet(id: "w", name: "Work", symbolName: nil, code: "WRK", calendarIDs: ["work"]))
+    state.activeSetID = "w"
+    let titles = { (state: SavedState, hiding: Set<WidgetPart>) in
+        Set(WidgetShare.visible(all, calendars: calendars, state: state, hiding: hiding).map(\.title))
+    }
+
+    #expect(titles(SavedState(), []) == ["work", "home", "late"])
+    #expect(titles(SavedState(), [.allDayReminders]) == ["work", "home"])
+    #expect(titles(SavedState(), [.reminders]) == ["work", "home", "late"])
+    #expect(titles(state, []) == ["work"])
+}
+
 /// The link to a day leads back to the start of that day, in the time zone of the device.
 @Test(arguments: ["UTC", "Pacific/Auckland", "America/Los_Angeles"])
 internal func dayLinkRoundTrip(zone: String) throws {
