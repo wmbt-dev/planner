@@ -88,7 +88,7 @@ public enum ReminderTags {
     /// `unescaped` gives back exactly `text`.
     private static func escaped(_ text: String) -> String {
         guard let line = lastLine(in: text), let mark = line.firstIndex(where: { !$0.isWhitespace }),
-              isTags(line[mark...].drop { $0 == "\\" }) else {
+              isEscaped(line[mark...]) else {
             return text
         }
         var kept = text
@@ -99,7 +99,7 @@ public enum ReminderTags {
     /// `text` without the backslash `escaped` put before its last line.
     private static func unescaped(_ text: String) -> String {
         guard let line = lastLine(in: text), let mark = line.firstIndex(where: { !$0.isWhitespace }),
-              line[mark] == "\\", isTags(line[mark...].drop { $0 == "\\" }) else {
+              line[mark] == "\\", isEscaped(line[mark...]) else {
             return text
         }
         var shown = text
@@ -120,10 +120,18 @@ public enum ReminderTags {
         }
     }
 
-    /// Whether `line`, which is not blank, is only `#tag` words.
+    /// Whether `line` is only `#tag` words, and at least one.
     private static func isTags(_ line: Substring) -> Bool {
-        line.split(whereSeparator: \.isWhitespace).allSatisfy { word in
+        let words = line.split(whereSeparator: \.isWhitespace)
+        return !words.isEmpty && words.allSatisfy { word in
             word.first == "#" && word.count > 1 && !word.dropFirst().contains("#")
         }
+    }
+
+    /// Whether `line` is a line of tags behind any number of backslashes, none included: nothing but
+    /// backslashes, or backslashes before other text, is neither.
+    private static func isEscaped(_ line: Substring) -> Bool {
+        let rest = line.drop { $0 == "\\" }
+        return rest.first == "#" && isTags(rest)
     }
 }

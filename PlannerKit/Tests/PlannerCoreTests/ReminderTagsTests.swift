@@ -42,6 +42,9 @@ internal func readsTagsOfLastLine(notes: String, tags: [String]) {
     ("Call\n  #a #b\n#work\n\(link)", [], "Call\n  \\#a #b\n\(link)"),
     // As typed: with "#" or without, each once.
     ("", ["#work", "work", "two words"], "#work #two #words"),
+    // A last line of nothing but backslashes is text, and stays whole.
+    ("\\", ["work"], "\\\n#work"),
+    ("Slides\n\\ #a", ["work"], "Slides\n\\ #a\n#work"),
 ])
 internal func writesTagsWithoutDisturbingNotes(notes: String, tags: [String], expected: String) {
     let written = ReminderTags.setting(tags, in: notes)
@@ -71,6 +74,9 @@ internal func writesTagsWithoutDisturbingNotes(notes: String, tags: [String], ex
     // A backslash the user typed there is kept and shown.
     ("", "", "\\#urgent", "\\\\#urgent"),
     ("Slides\n\\#1 priority", "Slides\n\\#1 priority", "", ""),
+    // Backslashes that stand before no line of tags are the user's own: shown and stored as they are.
+    ("\\", "\\", "\\", "\\"),
+    ("Slides\n\\\\", "Slides\n\\\\", "Slides\n\\ #a", "Slides\n\\ #a"),
     // A "#word" line that was in the notes before the tag line is not touched by an edit elsewhere.
     ("Call\n#reference\n#work", "Call\n#reference", "Call first\n#reference", "Call first\n#reference\n#work"),
 ])
