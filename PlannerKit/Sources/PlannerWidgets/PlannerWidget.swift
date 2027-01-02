@@ -17,8 +17,6 @@ public struct PlannerWidget: Widget {
         AppIntentConfiguration(kind: "Today", intent: WidgetOptions.self, provider: DayProvider()) { snapshot in
             WidgetDayView(snapshot: snapshot)
                 .containerBackground(.background, for: .widget)
-                // A widget has no buttons: a tap anywhere opens the app on the day.
-                .widgetURL(DayLink.url(for: snapshot.date, calendar: .current))
         }
         .configurationDisplayName("Today")
         .description("The next events and reminders of today.")

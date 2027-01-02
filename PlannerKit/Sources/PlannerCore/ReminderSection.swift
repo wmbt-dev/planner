@@ -7,8 +7,11 @@ public struct ReminderSection: Sendable, Hashable, Identifiable {
         public let item: ReminderItem
         /// When it is due where the user is, or `nil` for no due date.
         public let due: Date?
-        /// Open and due before today, by the rule of the timeline.
+        /// Open and due before today, by the rule of the timeline; as before the tick for one that `isTicked`.
         public let isOverdue: Bool
+        /// Ticked a moment ago and still in its place among the open ones, see `JustCompleted`: `item` reads as
+        /// open, so that it is ordered and grouped as before the tick.
+        public var isTicked = false
 
         public var id: String {
             item.id
@@ -22,7 +25,7 @@ public struct ReminderSection: Sendable, Hashable, Identifiable {
                 kind: .reminder,
                 interval: item.due?.hour == nil ? nil : due.map { DateInterval(start: $0, duration: reminderDuration) },
                 calendarIDs: [item.calendarID],
-                isCompleted: item.isCompleted,
+                isCompleted: item.isCompleted || isTicked,
                 isOverdue: isOverdue
             )
         }
@@ -42,24 +45,37 @@ public struct ReminderSection: Sendable, Hashable, Identifiable {
 /// kept, so that a new list is there at once and a reminder can be added to it.
 ///
 /// In a section the open reminders come first: those with a due date in date order, then those without, by title.
-/// Completed ones follow in the same order when `showsCompleted` is on.
+/// Completed ones follow in the same order when `showsCompleted` is on. When it is off, one of `ticked`, the
+/// reminders by id with the moment each was ticked, stays in its place for a moment after `today`, which is
+/// now: see `JustCompleted`.
 /// A reminder of a list that is not in `lists` is left out; that is how the calendar set filters.
 public func reminderSections(
     _ reminders: [ReminderItem],
     lists: [CalendarInfo],
     showsCompleted: Bool,
     today: Date,
-    calendar: Calendar
+    calendar: Calendar,
+    ticked: [String: Date] = [:]
 ) -> [ReminderSection] {
     let startOfToday = calendar.startOfDay(for: today)
     let byList = Dictionary(grouping: reminders, by: \.calendarID)
     return lists.map { list in
         let all = byList[list.id] ?? []
-        let rows = all.filter { showsCompleted || !$0.isCompleted }
-            .map { item in
+        let rows = all
+            .compactMap { item -> ReminderSection.Row? in
                 let due = item.due.flatMap { dueDate(of: $0, calendar: calendar) }
-                let isOverdue = !item.isCompleted && due.map { $0 < startOfToday } ?? false
-                return ReminderSection.Row(item: item, due: due, isOverdue: isOverdue)
+                guard !showsCompleted, item.isCompleted else {
+                    let isOverdue = !item.isCompleted && due.map { $0 < startOfToday } ?? false
+                    return ReminderSection.Row(item: item, due: due, isOverdue: isOverdue)
+                }
+                guard JustCompleted.shows(tickedAt: ticked[item.id], at: today) else {
+                    return nil
+                }
+                var open = item
+                open.isCompleted = false
+                // Overdue as before the tick, or it would change its group for its moment.
+                let wasOverdue = due.map { $0 < startOfToday } ?? false
+                return ReminderSection.Row(item: open, due: due, isOverdue: wasOverdue, isTicked: true)
             }
             .sorted(by: precedes)
         return ReminderSection(list: list, rows: rows, openCount: all.count { !$0.isCompleted })

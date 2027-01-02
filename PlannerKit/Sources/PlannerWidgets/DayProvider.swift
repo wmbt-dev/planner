@@ -3,7 +3,7 @@ import Foundation
 import PlannerCore
 import WidgetKit
 
-/// Reads today for the widget. It only ever reads: nothing in a widget writes to the calendar or to Reminders.
+/// Reads today for the widget. It only ever reads: the one thing a widget writes is `CompleteReminder`.
 internal struct DayProvider: AppIntentTimelineProvider {
     /// The simulator has no accounts, so there the widget shows the fixture day.
     #if targetEnvironment(simulator)
@@ -71,21 +71,29 @@ internal struct DayProvider: AppIntentTimelineProvider {
             )
         }
         let calendars = await store.calendars
-        let read = await store.entries(on: [now], calendar: calendar, findsCallLinks: false)[now] ?? []
+        // A reminder the widget ticked a moment ago is read too: it shows ticked, then an entry drops it.
+        let ticked = WidgetShare.ticked(at: now)
+        let read = await store.entries(
+            on: [now],
+            calendar: calendar,
+            includesCompleted: !ticked.isEmpty,
+            findsCallLinks: false
+        )[now] ?? []
+        // Added before the widget's own rules, which hold for a ticked reminder as for any other.
         let entries = WidgetShare.visible(
-            read,
+            widgetEntries(read, ticked: await tickedReminders(ticked, in: store), calendar: calendar),
             calendars: calendars,
             state: WidgetShare.savedState(),
             hiding: hidden
         )
-        let moments = [now] + widgetReloads(entries, after: now, before: refresh)
+        let moments = [now] + widgetReloads(entries, after: now, before: refresh, ticked: ticked)
         let weather = hidden.contains(.weather) ? nil : WidgetShare.weather(on: now, calendar: calendar)
         let wombat = hidden.contains(.wombat) ? nil : WidgetShare.wombatStyle()
         return Timeline(
             entries: moments.map { moment in
                 DaySnapshot(
                     date: moment,
-                    day: WidgetDay(entries, at: moment, size: size(family)),
+                    day: WidgetDay(entries, at: moment, size: size(family), ticked: ticked),
                     colors: colors(of: calendars),
                     weather: weather,
                     wombat: wombat
@@ -93,6 +101,18 @@ internal struct DayProvider: AppIntentTimelineProvider {
             },
             policy: .after(refresh)
         )
+    }
+
+    /// The reminders the widget ticked a moment ago, as Reminders has them now. Read one by one: a ticked one
+    /// that was overdue is not among the completed ones of today.
+    private static func tickedReminders(_ ticked: [String: Date], in store: EventKitStore) async -> [ReminderItem] {
+        var items: [ReminderItem] = []
+        for reminderID in ticked.keys.sorted() {
+            if let item = await store.reminder(withID: reminderID) {
+                items.append(item)
+            }
+        }
+        return items
     }
 
     internal func placeholder(in context: Context) -> DaySnapshot {

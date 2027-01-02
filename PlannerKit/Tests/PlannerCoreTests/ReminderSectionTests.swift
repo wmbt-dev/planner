@@ -65,6 +65,44 @@ internal func openRemindersComeInDateOrderThenUndatedThenCompleted(showsComplete
     #expect(section.openCount == 7)
 }
 
+/// Show Completed, and the seconds since "paid" was ticked; then the rows, and those shown ticked in their place.
+@Test(arguments: [
+    (false, 0.5, ["call", "paid", "write"], ["paid"]),
+    (false, 1.0, ["call", "write"], []),
+    // With the completed ones shown nothing changes: it goes to them at once.
+    (true, 0.5, ["call", "write", "old", "paid"], []),
+])
+internal func tickedReminderStaysInPlaceForAMoment(
+    showsCompleted: Bool,
+    seconds: Double,
+    order: [String],
+    ticked: [String]
+) throws {
+    let reminders = [
+        item("old", day: 20, isCompleted: true),
+        item("write", day: 26),
+        item("paid", day: 23, hour: 9, isCompleted: true),
+        item("call", day: 22),
+    ]
+
+    let sections = reminderSections(
+        reminders,
+        lists: [inbox],
+        showsCompleted: showsCompleted,
+        today: today + seconds,
+        calendar: try utcCalendar(),
+        ticked: ["paid": today]
+    )
+
+    let section = try #require(sections.first)
+    #expect(section.rows.map(\.id) == order)
+    #expect(section.rows.filter(\.isTicked).map(\.id) == ticked)
+    // It draws ticked, is overdue as it was, so that it keeps its group, and is not counted as open.
+    #expect(section.rows.filter(\.entry.isCompleted).map(\.id) == (showsCompleted ? ["old", "paid"] : ticked))
+    #expect(section.rows.filter(\.isOverdue).map(\.id) == ["call"] + ticked)
+    #expect(section.openCount == 2)
+}
+
 @Test
 internal func sectionsFollowTheListsAndLeaveOutOtherLists() throws {
     let work = CalendarInfo(id: "work", name: "Work", colorHex: 0, isReminderList: true)

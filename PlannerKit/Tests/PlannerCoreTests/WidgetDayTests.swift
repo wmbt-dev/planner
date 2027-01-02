@@ -67,6 +67,73 @@ internal func widgetDayRows(widget: String, expected: String) throws {
     #expect(shown.allDayCount == 2)
 }
 
+/// The seconds since the widget ticked "ticked", then the rows, how many entries are left and how many not listed.
+@Test(arguments: [
+    // Listed in its place, ticked, and neither left nor missing from the list.
+    (0.5, "parcel standup review ticked lunch gym birthday | 6 1"),
+    (1.0, "parcel standup review lunch gym birthday invoice | 6 0"),
+])
+internal func widgetDayKeepsATickedReminderForAMoment(seconds: Double, expected: String) throws {
+    let now = try #require(hours("7").first)
+
+    let shown = WidgetDay(day, at: now + seconds, size: .large, ticked: ["ticked": now])
+
+    let rows = shown.rows.map(\.id).joined(separator: " ")
+    #expect("\(rows) | \(shown.leftCount) \(shown.moreCount)" == expected)
+    #expect(shown.allDayCount == 2)
+    // The widget has an entry for the moment it leaves.
+    let reloads = widgetReloads(day, after: now, before: now + hour, ticked: ["ticked": now])
+    #expect(reloads == [now + JustCompleted.delay])
+}
+
+/// Overdue reminders of December, by the day each is due, the first one ticked by the widget a moment ago and so
+/// on no day any more; then the rows of a medium widget, which lists three, in that moment, the ticked one with
+/// a star, and the rows after it.
+@Test(arguments: [
+    // It is back in its place, first, and not after the others, out of sight.
+    ("a 20 | b 21 | c 22 | d 23", "a* b c", "b c d"),
+    ("b 21 | a 20 | c 22 | d 23", "a b* c", "a c d"),
+    // One that was not listed is not listed now.
+    ("d 23 | a 20 | b 21 | c 22", "a b c", "a b c"),
+    // Due on the same day, they are in the order of their titles.
+    ("b 21 | a 21 | c 21 | d 23", "a b* c", "a c d"),
+    ("a 20", "a*", ""),
+])
+internal func widgetKeepsATickedOverdueReminderInItsPlace(overdue: String, during: String, after: String) throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let now = try #require(hours("7").first)
+    let reminders = overdue.split(separator: "|").compactMap { row -> ReminderItem? in
+        let words = row.split(separator: " ")
+        guard let name = words.first.map(String.init), let dueDay = words.last.flatMap({ Int($0) }) else {
+            return nil
+        }
+        let due = DateComponents(year: 2_026, month: 12, day: dueDay)
+        return ReminderItem(id: name, title: name, calendarID: "inbox", due: due)
+    }
+    var ticked = try #require(reminders.first)
+    ticked.isCompleted = true
+    // As the day is read after the tick: the open ones, in due order and then by title.
+    let read = try reminders.dropFirst()
+        .sorted { ($0.due?.day ?? 0, $0.title) < ($1.due?.day ?? 0, $1.title) }
+        .map { item in
+            let due = try #require(item.due.flatMap { calendar.date(from: $0) })
+            return TimelineEntry(id: "\(item.id)@\(due.timeIntervalSince1970)", title: item.title, kind: .reminder)
+        }
+    let open = ReminderItem(id: "open", title: "open", calendarID: "inbox", due: ticked.due)
+    let rows = { (shown: WidgetDay) in
+        shown.rows.map { ReminderItem.id(ofEntryID: $0.id) + ($0.isCompleted ? "*" : "") }.joined(separator: " ")
+    }
+
+    // One that was unticked again, and one the day has already, are not added.
+    let merged = widgetEntries(read, ticked: [ticked, open] + reminders.dropFirst(), calendar: calendar)
+
+    let shown = WidgetDay(merged, at: now + 0.5, size: .medium, ticked: [ticked.id: now])
+    #expect(rows(shown) == during)
+    #expect(shown.leftCount == read.count)
+    #expect(rows(WidgetDay(merged, at: now + 1, size: .medium, ticked: [ticked.id: now])) == after)
+}
+
 @Test
 internal func widgetDayOfNothing() {
     let shown = WidgetDay([], at: midnight, size: .large)

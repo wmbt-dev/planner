@@ -15,7 +15,7 @@ Native daily planner for macOS, iPhone and iPad, built on the system calendar ac
   - `NotificationStore`: the only code that imports UserNotifications. Schedules what `PlannerCore` planned and reports taps; it never reads the calendar.
   - `AppUpdates`: the only code that imports Sparkle, the Mac updater. Sparkle is linked only into the build `scripts/package.sh` makes; see `docs/updates.md`.
   - `PlannerUI`: SwiftUI views.
-  - `PlannerWidgets`: the WidgetKit widget, its timeline provider and views. Reads through `CalendarStore` and never writes; what it shows and when it reloads is decided in `PlannerCore`.
+  - `PlannerWidgets`: the WidgetKit widget, its timeline provider and views. Reads through `CalendarStore` and never writes, with one exception: the `CompleteReminder` App Intent ticks a reminder from the widget; what it shows and when it reloads is decided in `PlannerCore`.
 - `research/`: feasibility, competitors and tech-stack reports. Not in the repository: the owner keeps them in the main checkout on their Mac, so a clone or a worktree has none. The architecture they settled is the layering described here.
 - `design/timeline-mockups.html`: the agreed day-timeline concept.
 - `CHANGELOG.md`: the release notes, written by hand. `PlannerUI` bundles it through a link (`PlannerKit/Sources/PlannerUI/CHANGELOG.md`); `Planner/ci_scripts/` reads it for TestFlight and the GitHub release.

@@ -68,6 +68,9 @@ internal struct RemindersPane {
     internal var saveError: String?
     /// The copy of a list to the clipboard that is under way; the next one cancels it, so the last one chosen wins.
     internal var copying: Task<Void, Never>?
+    /// The reminders ticked a moment ago, by id with the moment: each stays in its place until it is taken out of
+    /// here, see `JustCompleted`.
+    internal var ticked: [String: Date] = [:]
     /// Ids of the entries whose tick is on its way to Reminders.
     internal var saving: Set<String> = []
 }

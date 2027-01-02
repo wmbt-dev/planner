@@ -1,8 +1,9 @@
+import AppIntents
 import PlannerCore
 import SwiftUI
 
 /// One entry in the app's entry style: a card filled with the calendar's colour; a reminder differs by its circle,
-/// which is not a button here.
+/// which ticks it; an event opens its details in the app.
 internal struct WidgetRow: View {
     private static let spacing = 6.0
     private static let horizontalPadding = 8.0
@@ -24,12 +25,16 @@ internal struct WidgetRow: View {
             : (interval.start..<interval.end).formatted(date: .omitted, time: .shortened)
     }
 
-    internal var body: some View {
+    private var card: some View {
         HStack(spacing: Self.spacing) {
             if entry.kind == .reminder {
-                Image(systemName: "circle")
-                    .foregroundStyle(tint)
-                    .accessibilityLabel("Reminder")
+                Toggle(isOn: entry.isCompleted, intent: CompleteReminder(entryID: entry.id)) {
+                    Text("Completed")
+                }
+                .toggleStyle(ReminderCircle())
+                .foregroundStyle(tint)
+                // Ticked a moment ago and about to leave: there is nothing to tick.
+                .disabled(entry.isCompleted)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(entry.title)
@@ -46,5 +51,16 @@ internal struct WidgetRow: View {
         .padding(.vertical, Self.verticalPadding)
         .background(tint.opacity(Self.fillOpacity), in: RoundedRectangle(cornerRadius: Self.cornerRadius))
         .accessibilityElement(children: .combine)
+    }
+
+    internal var body: some View {
+        // An event its account has given no identifier yet has no link; the small widget has one tap target.
+        if entry.kind == .event, let link = entry.stableID.flatMap({ EntryLink.event($0).url }) {
+            Link(destination: link) {
+                card
+            }
+        } else {
+            card
+        }
     }
 }

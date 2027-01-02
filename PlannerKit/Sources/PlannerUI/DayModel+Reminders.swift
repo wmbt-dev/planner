@@ -1,6 +1,7 @@
 import CalendarStore
 import Foundation
 import PlannerCore
+import SwiftUI
 
 extension DayModel {
     /// The Reminders view: the reminder lists of the set in effect, with their reminders.
@@ -11,7 +12,8 @@ extension DayModel {
             lists: ReminderListOrder.sorted(lists, by: remindersPane.listOrder),
             showsCompleted: showsCompletedReminders,
             today: .now,
-            calendar: .current
+            calendar: .current,
+            ticked: remindersPane.ticked
         )
     }
 
@@ -80,7 +82,11 @@ extension DayModel {
         // shown until that one is back, so whoever waits for this read finds its reminders.
         if !Task.isCancelled, read > remindersPane.shownRead {
             remindersPane.shownRead = read
-            remindersPane.items = items
+            // One ticked a moment ago is not among the open ones read, and stays until it leaves.
+            let staying = remindersPane.items.filter { item in
+                item.isCompleted && remindersPane.ticked[item.id] != nil && !items.contains { $0.id == item.id }
+            }
+            remindersPane.items = items + staying
         }
     }
 
@@ -100,6 +106,7 @@ extension DayModel {
         if let entry {
             edits[entryID, default: EntryEdit(of: entry)].isCompleted = isCompleted
         }
+        leaveSoon(ReminderItem.id(ofEntryID: entryID), isCompleted: isCompleted)
         // Fixtures are never saved.
         guard let store, showsRealData else {
             return
@@ -144,7 +151,26 @@ extension DayModel {
         }
     }
 
+    /// Keeps a reminder that was just ticked in its place in the Reminders view and takes it out a moment later,
+    /// unless it was unticked or ticked again by then; an unticked one stays. Only the row waits: the save does not.
+    private func leaveSoon(_ reminderID: String, isCompleted: Bool) {
+        let moment = Date.now
+        remindersPane.ticked[reminderID] = isCompleted ? moment : nil
+        guard isCompleted else {
+            return
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(JustCompleted.delay))
+            if remindersPane.ticked[reminderID] == moment {
+                withAnimation {
+                    remindersPane.ticked[reminderID] = nil
+                }
+            }
+        }
+    }
+
     private func untick(_ entryID: String) {
+        remindersPane.ticked[ReminderItem.id(ofEntryID: entryID)] = nil
         edits[entryID]?.isCompleted.toggle()
         if let index = remindersPane.items.firstIndex(where: { $0.id == ReminderItem.id(ofEntryID: entryID) }) {
             remindersPane.items[index].isCompleted.toggle()
