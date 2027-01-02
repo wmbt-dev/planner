@@ -8,6 +8,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 
 ### New
 
+- Swipe a reminder in the Reminders view: right to complete it (or to mark it not completed), left to edit or delete it.
 - Show Completed is remembered for each reminder list; Today, Upcoming and Anytime continue to share the existing setting.
 - Rename a reminder in the Reminders view by clicking its title: Return or a click elsewhere saves, Escape cancels.
 - The Mac app downloaded from GitHub or installed with Homebrew updates itself: Check for Updates… in the app menu, and an Updates tab in Settings.

@@ -4,7 +4,6 @@ import SwiftUI
 /// The Reminders view as pages: an index of Today, Upcoming, Anytime and the lists, and behind each its reminders
 /// under headings.
 internal struct RemindersPages: View {
-    private static let rowSpacing = 2.0
     private static let padding = 16.0
     private static let headingSpacing = 14.0
 
@@ -21,18 +20,15 @@ internal struct RemindersPages: View {
             if let page {
                 NewReminderRow(model: model, scope: page.scope)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Self.rowSpacing) {
-                    if let page {
-                        ReminderGroupsView(model: model, sections: sections, scope: page.scope)
-                    } else {
-                        ForEach(gathered) { row(to: $0) }
-                        Divider()
-                            .padding(.vertical, Self.headingSpacing)
-                        ForEach(lists) { row(to: $0) }
-                    }
+            ReminderList {
+                if let page {
+                    ReminderGroupsView(model: model, sections: sections, scope: page.scope)
+                } else {
+                    ForEach(gathered) { row(to: $0) }
+                    Divider()
+                        .padding(.vertical, Self.headingSpacing)
+                    ForEach(lists) { row(to: $0) }
                 }
-                .padding(Self.padding)
             }
         }
     }

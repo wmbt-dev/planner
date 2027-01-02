@@ -5,7 +5,6 @@ import SwiftUI
 /// as pages, see `RemindersPages`.
 internal struct RemindersView: View {
     private static let spacing = 6.0
-    private static let rowSpacing = 2.0
     private static let padding = 16.0
 
     @Bindable internal var model: DayModel
@@ -44,13 +43,10 @@ internal struct RemindersView: View {
             if let shown {
                 NewReminderRow(model: model, scope: shown.scope)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Self.rowSpacing) {
-                    if let shown {
-                        ReminderGroupsView(model: model, sections: sections, scope: shown.scope)
-                    }
+            ReminderList {
+                if let shown {
+                    ReminderGroupsView(model: model, sections: sections, scope: shown.scope)
                 }
-                .padding(Self.padding)
             }
         }
     }
