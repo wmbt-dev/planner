@@ -7,9 +7,6 @@ internal struct ReminderFields: View {
     internal let model: DayModel
     /// Whether the host lists the mentioned reminders itself, see `NotesField`.
     internal var hidesMentions = false
-    /// The tags as they are being typed; the notes hold them without the space or comma typed last.
-    @State private var typedTags: String?
-    @FocusState private var editsTags: Bool
 
     private var hasDay: Binding<Bool> {
         Binding { draft.dueDay != nil } set: { draft.dueDay = $0 ? model.day : nil }
@@ -19,16 +16,12 @@ internal struct ReminderFields: View {
         Binding { draft.dueTime != nil } set: { draft.dueTime = $0 ? .now : nil }
     }
 
-    /// The tags of the notes, see `ReminderTags`: typing here rewrites their line there.
-    private var tags: Binding<String> {
+    /// The notes without their tag line, which `TagsField` shows; typing in them keeps the tags.
+    private var notes: Binding<String> {
         Binding {
-            typedTags ?? ReminderTags.tags(in: draft.notes).map { "#\($0)" }.joined(separator: " ")
-        } set: { typed in
-            guard typed != tags.wrappedValue else {
-                return
-            }
-            typedTags = editsTags ? typed : nil
-            draft.notes = ReminderTags.setting(ReminderTags.words(in: typed), in: draft.notes)
+            ReminderTags.hidingTags(in: draft.notes)
+        } set: { shown in
+            draft.notes = ReminderTags.notes(draft.notes, showing: shown)
         }
     }
 
@@ -58,11 +51,7 @@ internal struct ReminderFields: View {
         TextField("URL", text: $draft.link, prompt: Text("Add URL"))
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
-        TextField("Tags", text: tags, prompt: Text("Add Tags"))
-            .textFieldStyle(.plain)
-            .autocorrectionDisabled()
-            .focused($editsTags)
-            .onChange(of: editsTags) { typedTags = nil }
-        NotesField(text: $draft.notes, hidesMentions: hidesMentions)
+        TagsField(notes: $draft.notes)
+        NotesField(text: notes, hidesMentions: hidesMentions)
     }
 }

@@ -17,7 +17,7 @@ extension EventKitStore {
             isCompleted: reminder.isCompleted,
             created: reminder.creationDate,
             externalID: reminder.calendarItemExternalIdentifier,
-            category: ReminderTags.tags(in: reminder.notes ?? "").first
+            tags: ReminderTags.tags(in: reminder.notes ?? "")
         )
     }
 

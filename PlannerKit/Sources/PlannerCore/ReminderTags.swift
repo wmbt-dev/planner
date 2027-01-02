@@ -32,7 +32,8 @@ public enum ReminderTags {
     public static func setting(_ tags: [String], in notes: String) -> String {
         let line = words(in: tags.joined(separator: " ")).map { "#\($0)" }.joined(separator: " ")
         guard let old = tagLine(in: notes) else {
-            return line.isEmpty || notes.isEmpty || notes.hasSuffix("\n") ? notes + line : notes + "\n" + line
+            // Always on a line of its own making, so that `hidingTags(in:)` gives back the notes as they were.
+            return line.isEmpty || notes.isEmpty ? notes + line : notes + "\n" + line
         }
         var changed = notes
         if !line.isEmpty {
@@ -46,6 +47,18 @@ public enum ReminderTags {
             changed.removeSubrange(old.startIndex..<end)
         }
         return changed
+    }
+
+    /// `notes` as the notes field shows them: without the tag line, which the Tags field shows, and the line
+    /// break before it.
+    public static func hidingTags(in notes: String) -> String {
+        setting([], in: notes)
+    }
+
+    /// What to store when the notes field, which shows `hidingTags(in:)` of `notes`, now holds `shown`: that
+    /// text with the tags of `notes`, and with those typed as its own last line.
+    public static func notes(_ notes: String, showing shown: String) -> String {
+        setting(tags(in: notes) + tags(in: shown), in: shown)
     }
 
     /// The last line of `notes` that is not blank and not a link to an entry, when it is only `#tag` words.

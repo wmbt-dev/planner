@@ -3,10 +3,10 @@ import Testing
 
 private let list = [
     ReminderItem(id: "a", title: "Buy milk", calendarID: "inbox"),
-    ReminderItem(id: "b", title: "Send invoice", calendarID: "inbox", category: "work"),
+    ReminderItem(id: "b", title: "Send invoice", calendarID: "inbox", tags: ["work", "urgent"]),
     ReminderItem(id: "c", title: "Water plants", calendarID: "inbox", isCompleted: true),
     ReminderItem(id: "d", title: "Call \"Ann\"", calendarID: "inbox"),
-    ReminderItem(id: "e", title: "Mow the lawn", calendarID: "inbox", category: "home"),
+    ReminderItem(id: "e", title: "Mow the lawn", calendarID: "inbox", tags: ["home"]),
 ]
 
 /// Only the titles of the open reminders without a category are sent, under numbers.

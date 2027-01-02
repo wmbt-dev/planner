@@ -119,17 +119,17 @@ internal func anotherOrderPutsTheOpenRemindersInOneGroup(sort: ReminderSort, exp
 internal func listIsGroupedByCategory() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-    func tagged(_ id: String, _ category: String?, isCompleted: Bool = false) -> ReminderItem {
-        ReminderItem(id: id, title: id, calendarID: "inbox", isCompleted: isCompleted, category: category)
+    func tagged(_ id: String, _ tags: [String], isCompleted: Bool = false) -> ReminderItem {
+        ReminderItem(id: id, title: id, calendarID: "inbox", isCompleted: isCompleted, tags: tags)
     }
     let sections = reminderSections(
         [
-            tagged("b", "work"),
-            tagged("loose", nil),
-            tagged("a", "work"),
-            tagged("c", "Home"),
-            tagged("done", "work", isCompleted: true),
-            ReminderItem(id: "other", title: "other", calendarID: "home", category: "work"),
+            tagged("b", ["work", "urgent"]),
+            tagged("loose", []),
+            tagged("a", ["work"]),
+            tagged("c", ["Home"]),
+            tagged("done", ["work"], isCompleted: true),
+            ReminderItem(id: "other", title: "other", calendarID: "home", tags: ["work"]),
         ],
         lists: [inbox, home],
         showsCompleted: true,

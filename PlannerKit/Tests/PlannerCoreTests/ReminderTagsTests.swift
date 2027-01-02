@@ -26,7 +26,7 @@ internal func readsTagsOfLastLine(notes: String, tags: [String]) {
 @Test(arguments: [
     ("", ["work"], "#work"),
     ("Bring the slides", ["work", "urgent"], "Bring the slides\n#work #urgent"),
-    ("Bring the slides\n", ["work"], "Bring the slides\n#work"),
+    ("Bring the slides\n", ["work"], "Bring the slides\n\n#work"),
     // In place of the line there is, with what follows it kept.
     ("Bring the slides\n#home\n\(link)", ["work"], "Bring the slides\n#work\n\(link)"),
     ("Line one\r\nLine two\r\n#home", ["work"], "Line one\r\nLine two\r\n#work"),
@@ -45,6 +45,26 @@ internal func writesTagsWithoutDisturbingNotes(notes: String, tags: [String], ex
 
     #expect(written == expected)
     #expect(ReminderTags.tags(in: written) == ReminderTags.words(in: tags.joined(separator: " ")))
+}
+
+/// The notes field shows the notes without the tag line, and what is typed there keeps the tags.
+@Test(arguments: [
+    // notes, shown, typed over that, stored
+    ("Bring the slides\n#work", "Bring the slides", "Bring the slides\n", "Bring the slides\n\n#work"),
+    ("Bring the slides\n#work\n\(link)", "Bring the slides\n\(link)", "Slides\n\(link)", "Slides\n\(link)\n#work"),
+    ("#work", "", "Call first", "Call first\n#work"),
+    ("#work", "", "", "#work"),
+    ("Bring the slides", "Bring the slides", "", ""),
+    // Tags typed as the last line of the notes join the others.
+    ("Slides\n#work", "Slides", "Slides\n#urgent #work", "Slides\n#work #urgent"),
+])
+internal func notesFieldHidesAndKeepsTags(notes: String, shown: String, typed: String, stored: String) {
+    #expect(ReminderTags.hidingTags(in: notes) == shown)
+    #expect(ReminderTags.notes(notes, showing: typed) == stored)
+    // What is typed is what the field shows next, unless it was tags.
+    if ReminderTags.tags(in: typed).isEmpty {
+        #expect(ReminderTags.hidingTags(in: stored) == typed)
+    }
 }
 
 @Test(arguments: [

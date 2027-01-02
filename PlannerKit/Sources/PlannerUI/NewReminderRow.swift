@@ -5,7 +5,14 @@ import SwiftUI
 /// Absent on the page of a list that accepts no changes.
 internal struct NewReminderRow: View {
     private static let spacing = 8.0
+    // As far in as the checkboxes of the rows under it: the margin of `ReminderList` and the padding of a row,
+    // and on the Mac the inset the system's list adds to its rows.
+    #if os(macOS)
+    private static let horizontalPadding = 32.0
+    #else
     private static let horizontalPadding = 24.0
+    #endif
+
     private static let topPadding = 20.0
 
     internal let model: DayModel
