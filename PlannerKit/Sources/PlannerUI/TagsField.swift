@@ -1,7 +1,7 @@
 import PlannerCore
 import SwiftUI
 
-/// The tags of a reminder, see `ReminderTags`: pills in one row that scrolls sideways until clicked, then a
+/// The tags of a reminder, see `ReminderTags`: pills in one row, cut short where they do not fit, until clicked, then a
 /// field to type them in, as `NotesField` does with the notes. Typing rewrites the tag line of the notes.
 internal struct TagsField: View {
     private static let spacing = 4.0
@@ -37,12 +37,12 @@ internal struct TagsField: View {
                 }
         } else {
             LabeledContent("Tags") {
-                ScrollView(.horizontal) {
-                    HStack(spacing: Self.spacing) {
-                        ForEach(tags, id: \.self) { TagPill(tag: $0) }
-                    }
+                // A stack and no scroll view: that one has no text baseline, and the row then puts its bottom
+                // edge on the baseline of the label. Pills that do not fit are cut short.
+                HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+                    ForEach(tags, id: \.self) { TagPill(tag: $0) }
                 }
-                .scrollIndicators(.hidden)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(.rect)
             .onTapGesture(perform: edit)
