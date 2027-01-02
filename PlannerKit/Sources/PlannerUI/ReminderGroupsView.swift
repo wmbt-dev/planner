@@ -52,7 +52,11 @@ internal struct ReminderGroupsView: View {
     /// Written by `RemindersMenu`.
     @AppStorage(ReminderTags.groupedListsKey)
     private var groupedLists = ""
-    @State private var tagFilter: String?
+
+    /// The tag this page is filtered by, kept in `RemindersPane`, which drops it when the page changes.
+    private var tagFilter: String? {
+        model.remindersPane.tagFilter.flatMap { $0.scope == scope ? $0.tag : nil }
+    }
 
     private var shownGroups: [ReminderGroup] {
         if case .list(let listID) = scope, groupedLists.split(separator: "\n").contains(where: { $0 == listID }) {
@@ -66,7 +70,7 @@ internal struct ReminderGroupsView: View {
     @ViewBuilder private var filterPill: some View {
         if let tagFilter {
             Button {
-                self.tagFilter = nil
+                model.remindersPane.tagFilter = nil
             } label: {
                 HStack(spacing: Self.filterSpacing) {
                     Text("#\(tagFilter)")
@@ -85,13 +89,14 @@ internal struct ReminderGroupsView: View {
             // its own space, a heading above it and a row around it.
             .padding(.leading, ReminderRowView.horizontalPadding)
             .padding(.top, Self.headingSpacing)
-            // Here, where the filter is: another page of the same view starts without it.
-            .onChange(of: scope) { self.tagFilter = nil }
         }
     }
 
     internal var body: some View {
         let groups = shownGroups
+        let filter = Binding { tagFilter } set: { tag in
+            model.remindersPane.tagFilter = tag.map { (scope, $0) }
+        }
         filterPill
         // With no reminders at all, the view around says so once; a filter that nothing matches any more keeps
         // its pill to clear it.
@@ -115,7 +120,7 @@ internal struct ReminderGroupsView: View {
                 .padding(.top, Self.headingSpacing)
             }
             ForEach(group.rows) { row in
-                ReminderRowView(row: row, model: model, tagFilter: $tagFilter)
+                ReminderRowView(row: row, model: model, tagFilter: filter)
             }
         }
     }
