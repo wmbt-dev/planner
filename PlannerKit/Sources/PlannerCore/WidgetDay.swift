@@ -42,18 +42,32 @@ public struct WidgetDay: Sendable, Hashable {
 }
 
 /// `entries`, those of today, with the reminders of `ticked` that they lack, as entries without a time: one that
-/// was overdue when the widget ticked it is on no day any more, and is still listed for its moment.
-public func widgetEntries(_ entries: [TimelineEntry], ticked: [ReminderItem]) -> [TimelineEntry] {
+/// was overdue when the widget ticked it is on no day any more, and is still listed for its moment. Each where
+/// `dayEntries` had it before the tick, among the reminders in due order and then by title, under the id it had.
+public func widgetEntries(_ entries: [TimelineEntry], ticked: [ReminderItem], calendar: Calendar) -> [TimelineEntry] {
     let read = Set(entries.map { ReminderItem.id(ofEntryID: $0.id) })
-    return entries + ticked.filter { $0.isCompleted && !read.contains($0.id) }.map { item in
-        TimelineEntry(
-            id: item.id,
-            title: item.title,
-            kind: .reminder,
-            calendarIDs: [item.calendarID],
-            isCompleted: true
+    var merged = entries
+    for item in ticked where item.isCompleted && !read.contains(item.id) {
+        guard let due = item.due.flatMap({ dueDate(of: $0, calendar: calendar) })?.timeIntervalSince1970 else {
+            continue
+        }
+        let index = merged.firstIndex { other in
+            // The id of a reminder's entry ends in its due moment.
+            let otherDue = other.id.lastIndex(of: "@").flatMap { Double(other.id[other.id.index(after: $0)...]) }
+            return other.kind == .reminder && otherDue.map { ($0, other.title) > (due, item.title) } ?? false
+        }
+        merged.insert(
+            TimelineEntry(
+                id: "\(item.id)@\(due)",
+                title: item.title,
+                kind: .reminder,
+                calendarIDs: [item.calendarID],
+                isCompleted: true
+            ),
+            at: index ?? merged.count
         )
     }
+    return merged
 }
 
 /// The moments after `now` and before `end` at which a widget changes: an event ends and leaves the list, and

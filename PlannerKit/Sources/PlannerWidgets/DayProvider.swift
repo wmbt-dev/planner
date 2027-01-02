@@ -85,7 +85,7 @@ internal struct DayProvider: AppIntentTimelineProvider {
             state: WidgetShare.savedState(),
             hiding: hidden
         )
-        let entries = widgetEntries(visible, ticked: await tickedReminders(ticked, in: store))
+        let entries = widgetEntries(visible, ticked: await tickedReminders(ticked, in: store), calendar: calendar)
         let moments = [now] + widgetReloads(entries, after: now, before: refresh, ticked: ticked)
         let weather = hidden.contains(.weather) ? nil : WidgetShare.weather(on: now, calendar: calendar)
         let wombat = hidden.contains(.wombat) ? nil : WidgetShare.wombatStyle()
