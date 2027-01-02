@@ -64,7 +64,7 @@ internal struct RemindersMenu: View {
             if shownListID != nil {
                 Toggle("Group by Category", isOn: isGrouped)
             }
-            Toggle("Show Completed", isOn: $model.showsCompleted)
+            Toggle("Show Completed", isOn: $model.showsCompletedReminders)
         }
         .labelStyle(.iconOnly)
         .menuStyle(.button)
