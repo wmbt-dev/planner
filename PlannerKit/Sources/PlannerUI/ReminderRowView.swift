@@ -8,7 +8,8 @@ import SwiftUI
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
     private static let tagSpacing = 4.0
-    private static let horizontalPadding = 8.0
+    /// Also how far in the filter pill of `ReminderGroupsView` starts: in the column of the checkboxes.
+    internal static let horizontalPadding = 8.0
     private static let verticalPadding = 6.0
     private static let cornerRadius = 8.0
     private static let selectedOpacity = 0.1

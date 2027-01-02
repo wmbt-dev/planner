@@ -81,6 +81,10 @@ internal struct ReminderGroupsView: View {
             .accessibilityLabel("Filtered by the tag \(tagFilter)")
             .accessibilityHint("Shows every reminder again")
             .help("Show every reminder again")
+            // In the column of the checkboxes, and as far under what is above as a heading; what follows brings
+            // its own space, a heading above it and a row around it.
+            .padding(.leading, ReminderRowView.horizontalPadding)
+            .padding(.top, Self.headingSpacing)
             // Here, where the filter is: another page of the same view starts without it.
             .onChange(of: scope) { self.tagFilter = nil }
         }
