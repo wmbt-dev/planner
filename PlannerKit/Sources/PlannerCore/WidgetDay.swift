@@ -18,8 +18,13 @@ public struct WidgetDay: Sendable, Hashable {
     ///
     /// Hidden entries and ticked reminders are left out. An event is left until it ends; an open reminder
     /// stays all day, since it is still to do. The Lock Screen rectangle lists events only.
-    public init(_ entries: [TimelineEntry], at now: Date, size: WidgetSize) {
-        let shown = entries.filter { !$0.isHidden && !$0.isCompleted }
+    /// A reminder of `ticked`, the reminders by id with the moment the widget ticked each, is listed for a moment
+    /// more, ticked, and is no longer counted: see `JustCompleted`.
+    public init(_ entries: [TimelineEntry], at now: Date, size: WidgetSize, ticked: [String: Date] = [:]) {
+        let shown = entries.filter { entry in
+            !entry.isHidden && (!entry.isCompleted
+                || JustCompleted.shows(tickedAt: ticked[ReminderItem.id(ofEntryID: entry.id)], at: now))
+        }
         let untimed = shown.filter { $0.interval == nil }
         let timed = shown
             .filter { entry in
@@ -28,19 +33,25 @@ public struct WidgetDay: Sendable, Hashable {
             .sorted { ($0.interval?.start ?? now, $0.title) < ($1.interval?.start ?? now, $1.title) }
         let listed = size == .lockRectangular ? timed.filter { $0.kind == .event } : timed
         rows = Array((size == .lockRectangular || size == .small ? listed : listed + untimed).prefix(size.rowCount))
-        allDayCount = untimed.count
-        leftCount = timed.count + untimed.count { $0.kind == .reminder }
-        moreCount = timed.count + untimed.count - rows.count
+        allDayCount = untimed.count { !$0.isCompleted }
+        leftCount = timed.count { !$0.isCompleted } + untimed.count { $0.kind == .reminder && !$0.isCompleted }
+        moreCount = (timed + untimed).count { !$0.isCompleted } - rows.count { !$0.isCompleted }
         let isDone = rows.isEmpty && leftCount == 0
         mood = isDone ? (entries.contains { !$0.isHidden } ? .allDone : .nothingPlanned) : nil
     }
 }
 
-/// The moments after `now` and before `end` at which a widget changes: an event ends and leaves the list.
-public func widgetReloads(_ entries: [TimelineEntry], after now: Date, before end: Date) -> [Date] {
+/// The moments after `now` and before `end` at which a widget changes: an event ends and leaves the list, and
+/// so does a reminder of `ticked` a moment after it was ticked, see `JustCompleted`.
+public func widgetReloads(
+    _ entries: [TimelineEntry],
+    after now: Date,
+    before end: Date,
+    ticked: [String: Date] = [:]
+) -> [Date] {
     let ends = entries
         .filter { $0.kind == .event && !$0.isHidden }
         .compactMap { $0.interval?.end }
-        .filter { $0 > now && $0 < end }
-    return Set(ends).sorted()
+    let leaves = ticked.values.map { $0.addingTimeInterval(JustCompleted.delay) }
+    return Set((ends + leaves).filter { $0 > now && $0 < end }).sorted()
 }

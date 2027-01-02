@@ -67,6 +67,25 @@ internal func widgetDayRows(widget: String, expected: String) throws {
     #expect(shown.allDayCount == 2)
 }
 
+/// The seconds since the widget ticked "ticked", then the rows, how many entries are left and how many not listed.
+@Test(arguments: [
+    // Listed in its place, ticked, and neither left nor missing from the list.
+    (0.5, "parcel standup review ticked lunch gym birthday | 6 1"),
+    (1.0, "parcel standup review lunch gym birthday invoice | 6 0"),
+])
+internal func widgetDayKeepsATickedReminderForAMoment(seconds: Double, expected: String) throws {
+    let now = try #require(hours("7").first)
+
+    let shown = WidgetDay(day, at: now + seconds, size: .large, ticked: ["ticked": now])
+
+    let rows = shown.rows.map(\.id).joined(separator: " ")
+    #expect("\(rows) | \(shown.leftCount) \(shown.moreCount)" == expected)
+    #expect(shown.allDayCount == 2)
+    // The widget has an entry for the moment it leaves.
+    let reloads = widgetReloads(day, after: now, before: now + hour, ticked: ["ticked": now])
+    #expect(reloads == [now + JustCompleted.delay])
+}
+
 @Test
 internal func widgetDayOfNothing() {
     let shown = WidgetDay([], at: midnight, size: .large)

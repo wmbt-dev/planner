@@ -71,21 +71,28 @@ internal struct DayProvider: AppIntentTimelineProvider {
             )
         }
         let calendars = await store.calendars
-        let read = await store.entries(on: [now], calendar: calendar, findsCallLinks: false)[now] ?? []
+        // A reminder the widget ticked a moment ago is read too: it shows ticked, then an entry drops it.
+        let ticked = WidgetShare.ticked(at: now)
+        let read = await store.entries(
+            on: [now],
+            calendar: calendar,
+            includesCompleted: !ticked.isEmpty,
+            findsCallLinks: false
+        )[now] ?? []
         let entries = WidgetShare.visible(
             read,
             calendars: calendars,
             state: WidgetShare.savedState(),
             hiding: hidden
         )
-        let moments = [now] + widgetReloads(entries, after: now, before: refresh)
+        let moments = [now] + widgetReloads(entries, after: now, before: refresh, ticked: ticked)
         let weather = hidden.contains(.weather) ? nil : WidgetShare.weather(on: now, calendar: calendar)
         let wombat = hidden.contains(.wombat) ? nil : WidgetShare.wombatStyle()
         return Timeline(
             entries: moments.map { moment in
                 DaySnapshot(
                     date: moment,
-                    day: WidgetDay(entries, at: moment, size: size(family)),
+                    day: WidgetDay(entries, at: moment, size: size(family), ticked: ticked),
                     colors: colors(of: calendars),
                     weather: weather,
                     wombat: wombat

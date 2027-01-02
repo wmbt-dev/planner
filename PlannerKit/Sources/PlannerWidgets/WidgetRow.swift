@@ -28,12 +28,13 @@ internal struct WidgetRow: View {
     private var card: some View {
         HStack(spacing: Self.spacing) {
             if entry.kind == .reminder {
-                Button(intent: CompleteReminder(entryID: entry.id)) {
-                    Image(systemName: "circle")
-                        .foregroundStyle(tint)
+                Toggle(isOn: entry.isCompleted, intent: CompleteReminder(entryID: entry.id)) {
+                    Text("Completed")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Complete reminder")
+                .toggleStyle(ReminderCircle())
+                .foregroundStyle(tint)
+                // Ticked a moment ago and about to leave: there is nothing to tick.
+                .disabled(entry.isCompleted)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(entry.title)

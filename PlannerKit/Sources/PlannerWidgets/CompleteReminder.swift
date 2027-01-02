@@ -22,9 +22,12 @@ public struct CompleteReminder: AppIntent {
         self.entryID = entryID
     }
 
-    /// Ticks the reminder in Reminders and has the widgets read the day again. Throws when it is gone.
+    /// Ticks the reminder in Reminders and has the widgets read the day again, in which it shows ticked for a
+    /// moment more. Throws when it is gone.
     public func perform() async throws -> some IntentResult {
-        try await EventKitStore().setCompleted(true, reminderID: ReminderItem.id(ofEntryID: entryID))
+        let reminderID = ReminderItem.id(ofEntryID: entryID)
+        try await EventKitStore().setCompleted(true, reminderID: reminderID)
+        WidgetShare.tick(reminderID, at: .now)
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }

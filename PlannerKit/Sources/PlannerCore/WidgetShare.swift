@@ -40,6 +40,7 @@ public enum WidgetShare {
 
     private static let weatherKey = "widgetWeather"
     private static let wombatKey = "widgetWombat"
+    private static let tickedKey = "widgetTicked"
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: groupID) ?? .standard
@@ -69,6 +70,19 @@ public enum WidgetShare {
         defaults.data(forKey: weatherKey)
             .flatMap { try? JSONDecoder().decode(Weather.self, from: $0) }
             .flatMap { calendar.isDate($0.date, inSameDayAs: now) ? $0 : nil }
+    }
+
+    /// Notes that a widget ticked the reminder `reminderID` at `now`, for `ticked(at:)`.
+    public static func tick(_ reminderID: String, at now: Date) {
+        var ticked = ticked(at: now)
+        ticked[reminderID] = now
+        defaults.set(ticked, forKey: tickedKey)
+    }
+
+    /// The reminders a widget ticked a moment before `now` and still shows, by id with the moment of the tick:
+    /// see `JustCompleted`.
+    public static func ticked(at now: Date) -> [String: Date] {
+        JustCompleted.shown(defaults.dictionary(forKey: tickedKey)?.compactMapValues { $0 as? Date } ?? [:], at: now)
     }
 
     /// The state the app last published, or a first-launch one.
