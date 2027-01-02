@@ -7,7 +7,7 @@ public struct ReminderSection: Sendable, Hashable, Identifiable {
         public let item: ReminderItem
         /// When it is due where the user is, or `nil` for no due date.
         public let due: Date?
-        /// Open and due before today, by the rule of the timeline.
+        /// Open and due before today, by the rule of the timeline; as before the tick for one that `isTicked`.
         public let isOverdue: Bool
         /// Ticked a moment ago and still in its place among the open ones, see `JustCompleted`: `item` reads as
         /// open, so that it is ordered and grouped as before the tick.
@@ -73,7 +73,9 @@ public func reminderSections(
                 }
                 var open = item
                 open.isCompleted = false
-                return ReminderSection.Row(item: open, due: due, isOverdue: false, isTicked: true)
+                // Overdue as before the tick, or it would change its group for its moment.
+                let wasOverdue = due.map { $0 < startOfToday } ?? false
+                return ReminderSection.Row(item: open, due: due, isOverdue: wasOverdue, isTicked: true)
             }
             .sorted(by: precedes)
         return ReminderSection(list: list, rows: rows, openCount: all.count { !$0.isCompleted })

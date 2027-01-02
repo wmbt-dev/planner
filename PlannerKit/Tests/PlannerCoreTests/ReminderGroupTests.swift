@@ -175,3 +175,33 @@ internal func tagFilterKeepsTheRemindersWithTheTag(tag: String?, expected: [[Str
 
     #expect(groups.map { $0.rows.map(\.id) } == expected)
 }
+
+/// An overdue reminder ticked a moment ago stays between the overdue ones around it, under their heading.
+@Test
+internal func tickedOverdueReminderKeepsItsGroupForAMoment() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let reminders = [
+        item("earlier", day: 21),
+        item("paid", day: 22, isCompleted: true),
+        item("later", day: 23),
+        item("today", day: 24),
+    ]
+    let groups = { (now: Date) in
+        let sections = reminderSections(
+            reminders,
+            lists: [inbox],
+            showsCompleted: false,
+            today: now,
+            calendar: calendar,
+            ticked: ["paid": today]
+        )
+        return reminderGroups(sections, scope: .list("inbox"), sort: .due, today: now, calendar: calendar)
+    }
+
+    let ticked = groups(today + 0.5)
+    #expect(ticked.map(\.heading) == [.overdue, .today])
+    #expect(ticked.map { $0.rows.map(\.id) } == [["earlier", "paid", "later"], ["today"]])
+    let after = groups(today + 1)
+    #expect(after.map { $0.rows.map(\.id) } == [["earlier", "later"], ["today"]])
+}

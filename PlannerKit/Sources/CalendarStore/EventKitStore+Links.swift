@@ -42,16 +42,19 @@ extension EventKitStore {
         guard let series = EntryLink.occurrence(ofStableID: stableID) else {
             return nil
         }
-        // shortcut: misses an occurrence moved more than a week from its planned start, widen the margin if
-        // that comes up.
-        let near = store.predicateForEvents(
-            withStart: series.moment.addingTimeInterval(-occurrenceMargin),
-            end: series.moment.addingTimeInterval(occurrenceMargin),
-            calendars: nil
-        )
-        let found = store.events(matching: near).first { event in
-            event.calendarItemExternalIdentifier == series.externalID && event.occurrenceDate == series.moment
+        // Around its planned start, then around now: a widget links to what is on today, wherever it was moved from.
+        // shortcut: misses an occurrence moved more than a week from its planned start to more than a week from
+        // now, put its start in the link if that comes up.
+        let found = [series.moment, Date.now].lazy.compactMap { middle in
+            let near = self.store.predicateForEvents(
+                withStart: middle.addingTimeInterval(-occurrenceMargin),
+                end: middle.addingTimeInterval(occurrenceMargin),
+                calendars: nil
+            )
+            return self.store.events(matching: near).first { event in
+                event.calendarItemExternalIdentifier == series.externalID && event.occurrenceDate == series.moment
+            }
         }
-        return found?.startDate
+        return found.first?.startDate
     }
 }

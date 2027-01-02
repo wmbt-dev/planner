@@ -97,9 +97,9 @@ internal func tickedReminderStaysInPlaceForAMoment(
     let section = try #require(sections.first)
     #expect(section.rows.map(\.id) == order)
     #expect(section.rows.filter(\.isTicked).map(\.id) == ticked)
-    // It draws ticked, is not overdue any more and is not counted as open.
+    // It draws ticked, is overdue as it was, so that it keeps its group, and is not counted as open.
     #expect(section.rows.filter(\.entry.isCompleted).map(\.id) == (showsCompleted ? ["old", "paid"] : ticked))
-    #expect(section.rows.filter(\.isOverdue).map(\.id) == ["call"])
+    #expect(section.rows.filter(\.isOverdue).map(\.id) == ["call"] + ticked)
     #expect(section.openCount == 2)
 }
 

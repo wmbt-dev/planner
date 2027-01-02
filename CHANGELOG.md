@@ -22,6 +22,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 ### Fixed
 
 - On the Mac, a swipe in the agenda moves to the next or previous day again instead of snapping back.
+- A link to one event of a repeating series that was moved more than a week from its planned day opens it while its new day is within a week of today.
 
 ## 1.0
 

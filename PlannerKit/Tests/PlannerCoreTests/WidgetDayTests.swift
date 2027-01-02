@@ -86,6 +86,25 @@ internal func widgetDayKeepsATickedReminderForAMoment(seconds: Double, expected:
     #expect(reloads == [now + JustCompleted.delay])
 }
 
+/// An overdue reminder the widget ticked is on no day any more: it is added, and listed ticked for its moment.
+@Test
+internal func widgetKeepsATickedOverdueReminderForAMoment() throws {
+    let now = try #require(hours("7").first)
+    let late = ReminderItem(id: "late", title: "late", calendarID: "inbox", isCompleted: true)
+    // One the day has already, and one that was unticked again, are not added.
+    let known = ReminderItem(id: "ticked", title: "ticked", calendarID: "inbox", isCompleted: true)
+    let open = ReminderItem(id: "open", title: "open", calendarID: "inbox")
+
+    let read = widgetEntries(entries("standup 9 9.5 | ticked 12 12.5 reminder done"), ticked: [late, known, open])
+
+    #expect(read.map(\.id) == ["standup", "ticked", "late"])
+    let shown = WidgetDay(read, at: now + 0.5, size: .medium, ticked: ["late": now])
+    #expect(shown.rows.map(\.id) == ["standup", "late"])
+    #expect(shown.rows.last?.isCompleted == true)
+    #expect(shown.leftCount == 1)
+    #expect(WidgetDay(read, at: now + 1, size: .medium, ticked: ["late": now]).rows.map(\.id) == ["standup"])
+}
+
 @Test
 internal func widgetDayOfNothing() {
     let shown = WidgetDay([], at: midnight, size: .large)

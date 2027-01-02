@@ -41,6 +41,21 @@ public struct WidgetDay: Sendable, Hashable {
     }
 }
 
+/// `entries`, those of today, with the reminders of `ticked` that they lack, as entries without a time: one that
+/// was overdue when the widget ticked it is on no day any more, and is still listed for its moment.
+public func widgetEntries(_ entries: [TimelineEntry], ticked: [ReminderItem]) -> [TimelineEntry] {
+    let read = Set(entries.map { ReminderItem.id(ofEntryID: $0.id) })
+    return entries + ticked.filter { $0.isCompleted && !read.contains($0.id) }.map { item in
+        TimelineEntry(
+            id: item.id,
+            title: item.title,
+            kind: .reminder,
+            calendarIDs: [item.calendarID],
+            isCompleted: true
+        )
+    }
+}
+
 /// The moments after `now` and before `end` at which a widget changes: an event ends and leaves the list, and
 /// so does a reminder of `ticked` a moment after it was ticked, see `JustCompleted`.
 public func widgetReloads(

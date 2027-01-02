@@ -79,12 +79,13 @@ internal struct DayProvider: AppIntentTimelineProvider {
             includesCompleted: !ticked.isEmpty,
             findsCallLinks: false
         )[now] ?? []
-        let entries = WidgetShare.visible(
+        let visible = WidgetShare.visible(
             read,
             calendars: calendars,
             state: WidgetShare.savedState(),
             hiding: hidden
         )
+        let entries = widgetEntries(visible, ticked: await tickedReminders(ticked, in: store))
         let moments = [now] + widgetReloads(entries, after: now, before: refresh, ticked: ticked)
         let weather = hidden.contains(.weather) ? nil : WidgetShare.weather(on: now, calendar: calendar)
         let wombat = hidden.contains(.wombat) ? nil : WidgetShare.wombatStyle()
@@ -100,6 +101,18 @@ internal struct DayProvider: AppIntentTimelineProvider {
             },
             policy: .after(refresh)
         )
+    }
+
+    /// The reminders the widget ticked a moment ago, as Reminders has them now. Read one by one: a ticked one
+    /// that was overdue is not among the completed ones of today.
+    private static func tickedReminders(_ ticked: [String: Date], in store: EventKitStore) async -> [ReminderItem] {
+        var items: [ReminderItem] = []
+        for reminderID in ticked.keys.sorted() {
+            if let item = await store.reminder(withID: reminderID) {
+                items.append(item)
+            }
+        }
+        return items
     }
 
     internal func placeholder(in context: Context) -> DaySnapshot {
