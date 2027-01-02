@@ -28,17 +28,19 @@ public enum ReminderTags {
     }
 
     /// `notes` with `tags` as their tag line: in place of the one they have, or else as a new last line; no
-    /// tags take the line out. Nothing else in the notes is changed.
+    /// tags take the line out. Nothing else in the notes is changed, but for one character: when the line taken
+    /// out leaves a `#word` line of the notes last, that line gets a backslash, see `escaped`.
     public static func setting(_ tags: [String], in notes: String) -> String {
-        let line = words(in: tags.joined(separator: " ")).map { "#\($0)" }.joined(separator: " ")
+        let line = line(of: tags)
         guard let old = tagLine(in: notes) else {
-            // Always on a line of its own making, so that `hidingTags(in:)` gives back the notes as they were.
-            return line.isEmpty || notes.isEmpty ? notes + line : notes + "\n" + line
+            return appending(line, to: notes)
         }
         var changed = notes
         if !line.isEmpty {
             changed.replaceSubrange(old.startIndex..<old.endIndex, with: line)
-        } else if old.startIndex > notes.startIndex {
+            return changed
+        }
+        if old.startIndex > notes.startIndex {
             // With the line break before it.
             changed.removeSubrange(notes.index(before: old.startIndex)..<old.endIndex)
         } else {
@@ -46,19 +48,51 @@ public enum ReminderTags {
             let end = old.endIndex == notes.endIndex ? old.endIndex : notes.index(after: old.endIndex)
             changed.removeSubrange(old.startIndex..<end)
         }
-        return changed
+        return escaped(changed)
     }
 
     /// `notes` as the notes field shows them: without the tag line, which the Tags field shows, and the line
-    /// break before it.
+    /// break before it. What is left is text, whatever its last line looks like.
     public static func hidingTags(in notes: String) -> String {
-        setting([], in: notes)
+        guard let old = tagLine(in: notes) else {
+            return notes
+        }
+        var shown = notes
+        if old.startIndex > notes.startIndex {
+            shown.removeSubrange(notes.index(before: old.startIndex)..<old.endIndex)
+        } else {
+            let end = old.endIndex == notes.endIndex ? old.endIndex : notes.index(after: old.endIndex)
+            shown.removeSubrange(old.startIndex..<end)
+        }
+        return shown
     }
 
     /// What to store when the notes field, which shows `hidingTags(in:)` of `notes`, now holds `shown`: that
-    /// text with the tags of `notes`, and with those typed as its own last line.
+    /// text, then the tags of `notes`. The notes field never makes or changes a tag, only the Tags field does:
+    /// a `#word` line in `shown` stays text, before the tag line or, with no tags, behind a backslash.
     public static func notes(_ notes: String, showing shown: String) -> String {
-        setting(tags(in: notes) + tags(in: shown), in: shown)
+        let line = line(of: tags(in: notes))
+        return line.isEmpty ? escaped(shown) : appending(line, to: shown)
+    }
+
+    private static func line(of tags: [String]) -> String {
+        words(in: tags.joined(separator: " ")).map { "#\($0)" }.joined(separator: " ")
+    }
+
+    /// Always on a line of its own making, so that `hidingTags(in:)` gives back the notes as they were.
+    private static func appending(_ line: String, to notes: String) -> String {
+        line.isEmpty || notes.isEmpty ? notes + line : notes + "\n" + line
+    }
+
+    /// `text` with a backslash before a last line that would be read as tags, so that it stays text: Markdown
+    /// shows "\\#word" as "#word".
+    private static func escaped(_ text: String) -> String {
+        guard let line = tagLine(in: text), let mark = line.firstIndex(of: "#") else {
+            return text
+        }
+        var kept = text
+        kept.insert("\\", at: mark)
+        return kept
     }
 
     /// The last line of `notes` that is not blank and not a link to an entry, when it is only `#tag` words.

@@ -14,6 +14,15 @@ internal struct CategorySheet: View {
     /// Why there is no proposal.
     @State private var failure: String?
 
+    private var note: String {
+        if !proposals.isEmpty {
+            return "Apply adds the category to the notes of each reminder as a tag."
+        }
+        // No answer for reminders that were asked about is not the same as nothing to ask about.
+        let asked = CategoryRequest(list: model.remindersPane.items.filter { $0.calendarID == listID }).reminders
+        return asked.isEmpty ? "Every open reminder of the list has a category." : "No categories were proposed."
+    }
+
     @ViewBuilder private var content: some View {
         if let failure {
             Section {
@@ -27,11 +36,7 @@ internal struct CategorySheet: View {
                     LabeledContent(proposal.reminder.title, value: "#\(proposal.category)")
                 }
             } footer: {
-                Text(
-                    proposals.isEmpty
-                        ? "Every open reminder of the list has a category."
-                        : "Apply adds the category to the notes of each reminder as a tag."
-                )
+                Text(note)
             }
         } else {
             ProgressView("Sorting…")

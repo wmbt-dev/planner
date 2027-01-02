@@ -66,8 +66,9 @@ internal struct ReminderGroupsView: View {
                 .containerRelativeFrame(.vertical) { height, _ in height - Self.scrollPadding }
         }
         ForEach(groups) { group in
-            // One group needs no heading, except a day of Upcoming.
-            if groups.count > 1 || scope == .upcoming {
+            // One group needs no heading, except a day of Upcoming and a category.
+            let isCategory = if case .category = group.heading { true } else { false }
+            if groups.count > 1 || scope == .upcoming || isCategory {
                 VStack(alignment: .leading, spacing: Self.rowSpacing) {
                     Text(title(of: group.heading))
                         .fontWeight(.semibold)

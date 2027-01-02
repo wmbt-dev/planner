@@ -37,6 +37,9 @@ internal func readsTagsOfLastLine(notes: String, tags: [String]) {
     ("#home\n\(link)", [], link),
     ("#home", [], ""),
     ("Bring the slides", [], "Bring the slides"),
+    // A "#word" line of the notes that is last once the tags are gone stays text, behind a backslash.
+    ("#reference\n#work", [], "\\#reference"),
+    ("Call\n  #a #b\n#work\n\(link)", [], "Call\n  \\#a #b\n\(link)"),
     // As typed: with "#" or without, each once.
     ("", ["#work", "work", "two words"], "#work #two #words"),
 ])
@@ -55,16 +58,21 @@ internal func writesTagsWithoutDisturbingNotes(notes: String, tags: [String], ex
     ("#work", "", "Call first", "Call first\n#work"),
     ("#work", "", "", "#work"),
     ("Bring the slides", "Bring the slides", "", ""),
-    // Tags typed as the last line of the notes join the others.
-    ("Slides\n#work", "Slides", "Slides\n#urgent #work", "Slides\n#work #urgent"),
+    // The notes field makes no tags: a "#word" line typed there stays text, while it is typed too.
+    ("Slides\n#work", "Slides", "Slides\n#urgent #work", "Slides\n#urgent #work\n#work"),
+    ("Slides\n#work", "Slides", "Slides\n#u", "Slides\n#u\n#work"),
+    ("Slides", "Slides", "Slides\n#u", "Slides\n\\#u"),
+    ("Slides", "Slides", "Slides\n#1 priority", "Slides\n#1 priority"),
+    ("", "", "#urgent", "\\#urgent"),
+    // A "#word" line that was in the notes before the tag line is not touched by an edit elsewhere.
+    ("Call\n#reference\n#work", "Call\n#reference", "Call first\n#reference", "Call first\n#reference\n#work"),
 ])
 internal func notesFieldHidesAndKeepsTags(notes: String, shown: String, typed: String, stored: String) {
     #expect(ReminderTags.hidingTags(in: notes) == shown)
     #expect(ReminderTags.notes(notes, showing: typed) == stored)
-    // What is typed is what the field shows next, unless it was tags.
-    if ReminderTags.tags(in: typed).isEmpty {
-        #expect(ReminderTags.hidingTags(in: stored) == typed)
-    }
+    // The notes field changes no tag, and shows next what was typed, but for the backslash.
+    #expect(ReminderTags.tags(in: stored) == ReminderTags.tags(in: notes))
+    #expect(ReminderTags.hidingTags(in: stored).replacing("\\#", with: "#") == typed)
 }
 
 @Test(arguments: [
@@ -74,6 +82,17 @@ internal func notesFieldHidesAndKeepsTags(notes: String, shown: String, typed: S
 ])
 internal func readsTypedTags(text: String, tags: [String]) {
     #expect(ReminderTags.words(in: text) == tags)
+}
+
+/// The backslash that keeps a line from being read as tags is not shown.
+@Test
+internal func escapedLineReadsAsItsText() {
+    let stored = ReminderTags.setting([], in: "#reference\n#work")
+
+    #expect(ReminderTags.tags(in: stored).isEmpty)
+    #expect(FormattedNote(stored).blocks.map { String($0.text.characters) } == ["#reference"])
+    // Clearing again takes nothing more.
+    #expect(ReminderTags.setting([], in: stored) == stored)
 }
 
 @Test(arguments: [("Work", "Work"), (" #home  chores ", "home-chores"), ("  ", nil)] as [(String, String?)])
