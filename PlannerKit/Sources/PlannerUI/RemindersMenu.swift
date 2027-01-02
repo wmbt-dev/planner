@@ -50,7 +50,7 @@ internal struct RemindersMenu: View {
                 }
             }
             .pickerStyle(.menu)
-            Toggle("Show Completed", isOn: $model.showsCompleted)
+            Toggle("Show Completed", isOn: $model.showsCompletedReminders)
         }
         .labelStyle(.iconOnly)
         .menuStyle(.button)
