@@ -41,6 +41,24 @@ extension EventKitStore {
         }
     }
 
+    /// Gives the reminder `tag` as its category, see `ReminderTags`, unless its notes hold tags already or it is
+    /// gone: the check and the write are one step on the reminder as it is now, and touch nothing but the tag
+    /// line. Throws when its list refuses the save.
+    public func setCategory(_ tag: String, reminderID: String) throws {
+        guard let reminder = store.calendarItem(withIdentifier: reminderID) as? EKReminder,
+              ReminderTags.tags(in: reminder.notes ?? "").isEmpty else {
+            return
+        }
+        reminder.notes = ReminderTags.setting([tag], in: reminder.notes ?? "")
+        do {
+            try store.save(reminder, commit: true)
+        } catch {
+            // The store hands out the same object again; it must not keep what was not saved.
+            reminder.reset()
+            throw error
+        }
+    }
+
     private func gone() -> NSError {
         NSError(
             domain: "CalendarStore",

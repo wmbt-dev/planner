@@ -16,6 +16,15 @@ internal struct ReminderFields: View {
         Binding { draft.dueTime != nil } set: { draft.dueTime = $0 ? .now : nil }
     }
 
+    /// The notes without their tag line, which `TagsField` shows; typing in them keeps the tags.
+    private var notes: Binding<String> {
+        Binding {
+            ReminderTags.hidingTags(in: draft.notes)
+        } set: { shown in
+            draft.notes = ReminderTags.notes(draft.notes, showing: shown)
+        }
+    }
+
     internal var body: some View {
         CalendarPicker(title: "List", calendars: model.calendars, isForReminders: true, selection: $draft.listID)
         Toggle("Date", isOn: hasDay)
@@ -42,6 +51,7 @@ internal struct ReminderFields: View {
         TextField("URL", text: $draft.link, prompt: Text("Add URL"))
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
-        NotesField(text: $draft.notes, hidesMentions: hidesMentions)
+        TagsField(notes: $draft.notes)
+        NotesField(text: notes, hidesMentions: hidesMentions)
     }
 }

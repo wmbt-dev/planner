@@ -51,6 +51,9 @@ internal func pagesGroupTheirRemindersUnderHeadings(scope: ReminderScope, expect
 
     let shown = groups.map { group in
         let name = switch group.heading {
+        case .category, .uncategorised:
+            "category"
+
         case .completed:
             "completed"
 
@@ -110,4 +113,65 @@ internal func anotherOrderPutsTheOpenRemindersInOneGroup(sort: ReminderSort, exp
     )
 
     #expect(groups.map { "\($0.heading): \($0.rows.map(\.id).joined(separator: ", "))" } == expected)
+}
+
+@Test
+internal func listIsGroupedByCategory() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    func tagged(_ id: String, _ tags: [String], isCompleted: Bool = false) -> ReminderItem {
+        ReminderItem(id: id, title: id, calendarID: "inbox", isCompleted: isCompleted, tags: tags)
+    }
+    let sections = reminderSections(
+        [
+            tagged("b", ["work", "urgent"]),
+            tagged("loose", []),
+            tagged("a", ["work"]),
+            tagged("c", ["Home"]),
+            tagged("done", ["work"], isCompleted: true),
+            ReminderItem(id: "other", title: "other", calendarID: "home", tags: ["work"]),
+        ],
+        lists: [inbox, home],
+        showsCompleted: true,
+        today: today,
+        calendar: calendar
+    )
+
+    let groups = categoryGroups(sections, listID: "inbox", sort: .title)
+
+    #expect(groups.map(\.heading) == [.category("Home"), .category("work"), .uncategorised, .completed])
+    #expect(groups.map { $0.rows.map(\.id) } == [["c"], ["a", "b"], ["loose"], ["done"]])
+    #expect(categoryGroups(sections, listID: "gone", sort: .due).isEmpty)
+}
+
+@Test(arguments: [
+    (String?.none, [["c"], ["a", "b"], ["loose"], ["done"]]),
+    // Any of its tags, not only the category; completed ones too; a group left empty goes.
+    ("work", [["a", "b"], ["done"]]),
+    ("urgent", [["b"]]),
+    // As it is spelled.
+    ("home", []),
+    ("gone", []),
+])
+internal func tagFilterKeepsTheRemindersWithTheTag(tag: String?, expected: [[String]]) {
+    func tagged(_ id: String, _ tags: [String], isCompleted: Bool = false) -> ReminderItem {
+        ReminderItem(id: id, title: id, calendarID: "inbox", isCompleted: isCompleted, tags: tags)
+    }
+    let sections = reminderSections(
+        [
+            tagged("b", ["work", "urgent"]),
+            tagged("loose", []),
+            tagged("a", ["work"]),
+            tagged("c", ["Home"]),
+            tagged("done", ["work"], isCompleted: true),
+        ],
+        lists: [inbox],
+        showsCompleted: true,
+        today: today,
+        calendar: Calendar(identifier: .gregorian)
+    )
+
+    let groups = reminderGroups(categoryGroups(sections, listID: "inbox", sort: .title), tagged: tag)
+
+    #expect(groups.map { $0.rows.map(\.id) } == expected)
 }

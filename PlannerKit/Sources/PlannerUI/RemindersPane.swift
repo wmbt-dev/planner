@@ -17,12 +17,29 @@ internal struct RemindersPane {
         }
     }
     /// The page the tiles layout shows; `nil`, or a list that is gone, means the first.
-    internal var tileScope: ReminderScope?
+    internal var tileScope: ReminderScope? {
+        didSet {
+            if tileScope != oldValue {
+                tagFilter = nil
+            }
+        }
+    }
     /// The page the pages layout shows; `nil` is its index.
-    internal var scope: ReminderScope?
+    internal var scope: ReminderScope? {
+        didSet {
+            if scope != oldValue {
+                tagFilter = nil
+            }
+        }
+    }
     /// The event the view is narrowed to the linked reminders of, by its title and their
     /// `ReminderItem.externalID`s; `nil` shows the pages as usual.
-    internal var linked: (event: String, ids: [String])?
+    internal var linked: (event: String, ids: [String])? {
+        didSet { tagFilter = nil }
+    }
+    /// The tag a page shows only the reminders of, and that page: not kept, and gone when another page is shown.
+    /// With its page, so that the other layout, which may show another page, starts without it too.
+    internal var tagFilter: (scope: ReminderScope, tag: String)?
     /// Goes up when the "+" button asks for the field for a new reminder, which then takes the focus.
     internal var newReminderAsks = 0
     /// Whether the form for a list is open: a new one, or with `editedListID` that one.
@@ -37,6 +54,8 @@ internal struct RemindersPane {
         .compactMapValues { $0 as? Bool } ?? [:]
     /// The list the user is asked to confirm deleting.
     internal var deletingListID: String?
+    /// The list whose reminders are being sorted into categories, see `CategorySheet`.
+    internal var categorisedListID: String?
     /// The list the form changes; `nil` for a new list.
     internal var editedListID: String?
     /// Goes up with every read of the reminders that starts.
