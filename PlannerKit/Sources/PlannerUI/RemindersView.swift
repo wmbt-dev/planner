@@ -23,6 +23,8 @@ internal struct RemindersView: View {
                 tiled(sections)
             }
         }
+        // The other layout may show another page: the tag filter goes, as when the page changes in a layout.
+        .onChange(of: showsPages) { model.remindersPane.tagFilter = nil }
         .overlay {
             if sections.isEmpty {
                 WombatEmptyState(model.showsCompleted ? .nothingPlanned : .allDone)
