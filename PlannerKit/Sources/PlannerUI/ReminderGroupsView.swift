@@ -33,11 +33,15 @@ private func title(of heading: ReminderGroup.Heading) -> String {
 }
 
 /// The reminders of one page of the Reminders view, under their headings. Goes inside a stack.
+/// A click on a tag of a row shows only the reminders with that tag, until the pill on top is clicked, the tag is
+/// clicked again or another page is shown; the filter is not kept.
 internal struct ReminderGroupsView: View {
     private static let rowSpacing = 2.0
     private static let headingSpacing = 14.0
     /// What the scroll views around add above and below together.
     private static let scrollPadding = 32.0
+    private static let filterSpacing = 4.0
+    private static let filterPadding = 6.0
 
     internal let model: DayModel
     internal let sections: [ReminderSection]
@@ -48,18 +52,46 @@ internal struct ReminderGroupsView: View {
     /// Written by `RemindersMenu`.
     @AppStorage(ReminderTags.groupedListsKey)
     private var groupedLists = ""
+    @State private var tagFilter: String?
 
     private var shownGroups: [ReminderGroup] {
         if case .list(let listID) = scope, groupedLists.split(separator: "\n").contains(where: { $0 == listID }) {
-            return categoryGroups(sections, listID: listID, sort: sort)
+            return reminderGroups(categoryGroups(sections, listID: listID, sort: sort), tagged: tagFilter)
         }
-        return reminderGroups(sections, scope: scope, sort: sort, today: .now, calendar: .current)
+        let groups = reminderGroups(sections, scope: scope, sort: sort, today: .now, calendar: .current)
+        return reminderGroups(groups, tagged: tagFilter)
+    }
+
+    /// The tag the page is filtered by, as a pill that clears the filter.
+    @ViewBuilder private var filterPill: some View {
+        if let tagFilter {
+            Button {
+                self.tagFilter = nil
+            } label: {
+                HStack(spacing: Self.filterSpacing) {
+                    Text("#\(tagFilter)")
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.callout)
+                .padding(.horizontal, Self.filterPadding)
+                .background(.quaternary, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Filtered by the tag \(tagFilter)")
+            .accessibilityHint("Shows every reminder again")
+            .help("Show every reminder again")
+            // Here, where the filter is: another page of the same view starts without it.
+            .onChange(of: scope) { self.tagFilter = nil }
+        }
     }
 
     internal var body: some View {
         let groups = shownGroups
-        // With no reminders at all, the view around says so once.
-        if groups.isEmpty, !sections.isEmpty {
+        filterPill
+        // With no reminders at all, the view around says so once; a filter that nothing matches any more keeps
+        // its pill to clear it.
+        if groups.isEmpty, !sections.isEmpty, tagFilter == nil {
             WombatEmptyState(.allDone)
                 .frame(maxWidth: .infinity)
                 // As tall as the scroll view less its padding, so the wombat sits in the middle of the panel.
@@ -78,7 +110,7 @@ internal struct ReminderGroupsView: View {
                 .padding(.top, Self.headingSpacing)
             }
             ForEach(group.rows) { row in
-                ReminderRowView(row: row, model: model)
+                ReminderRowView(row: row, model: model, tagFilter: $tagFilter)
             }
         }
     }

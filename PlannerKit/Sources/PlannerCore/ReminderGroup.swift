@@ -97,6 +97,16 @@ public func categoryGroups(_ sections: [ReminderSection], listID: String, sort: 
     return (groups + rest).filter { !$0.rows.isEmpty }
 }
 
+/// `groups` with only the reminders that carry `tag`, spelled the same, and without the groups that leaves
+/// empty; as they are for no tag.
+public func reminderGroups(_ groups: [ReminderGroup], tagged tag: String?) -> [ReminderGroup] {
+    guard let tag else {
+        return groups
+    }
+    return groups.map { ReminderGroup(heading: $0.heading, rows: $0.rows.filter { $0.item.tags.contains(tag) }) }
+        .filter { !$0.rows.isEmpty }
+}
+
 /// Whether `first` comes before `second` by title or by when they were added; what is
 /// equal in that falls back to the usual order.
 private func precedes(_ first: ReminderSection.Row, _ second: ReminderSection.Row, by sort: ReminderSort) -> Bool {

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// One reminder in the Reminders view, on no card: checkbox in the list's colour, title, due date and priority.
 /// A click on its title edits it in place, a click elsewhere shows its details in a popover, a double click in the
-/// panel; dragged onto an event, it is linked to it. Swiped, it is completed from the leading edge and edited or
-/// deleted from the trailing one: it is a row of a `ReminderList`.
+/// panel, a click on a tag filters the page by it; dragged onto an event, it is linked to it. Swiped, it is completed
+/// from the leading edge and edited or deleted from the trailing one: it is a row of a `ReminderList`.
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
     private static let tagSpacing = 4.0
@@ -15,6 +15,8 @@ internal struct ReminderRowView: View {
 
     internal let row: ReminderSection.Row
     internal let model: DayModel
+    /// The tag the page is filtered by, see `ReminderGroupsView`.
+    @Binding internal var tagFilter: String?
 
     private var dueText: String? {
         row.due.map { due in
@@ -35,14 +37,18 @@ internal struct ReminderRowView: View {
                         .lineLimit(1)
                         // The pills give way first.
                         .layoutPriority(1)
+                        // A click goes through to the selection behind the row.
+                        .allowsHitTesting(false)
                 }
                 ForEach(row.item.tags, id: \.self) { tag in
                     TagPill(tag: tag)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tag == tagFilter ? .primary : .secondary)
+                        // A tap and no button, as the title: the row still drags from here.
+                        .onTapGesture { tagFilter = tag == tagFilter ? nil : tag }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint(tag == tagFilter ? "Shows every reminder again" : "Shows only this tag")
                 }
             }
-            // A click goes through to the selection behind the row.
-            .allowsHitTesting(false)
         }
     }
 
