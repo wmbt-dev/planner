@@ -7,6 +7,7 @@ import SwiftUI
 /// deleted from the trailing one: it is a row of a `ReminderList`.
 internal struct ReminderRowView: View {
     private static let spacing = 8.0
+    private static let tagSpacing = 4.0
     private static let horizontalPadding = 8.0
     private static let verticalPadding = 6.0
     private static let cornerRadius = 8.0
@@ -23,6 +24,28 @@ internal struct ReminderRowView: View {
         }
     }
 
+    /// The due date, then the tags as pills, on one line.
+    @ViewBuilder private var subtitle: some View {
+        if dueText != nil || !row.item.tags.isEmpty {
+            HStack(spacing: Self.tagSpacing) {
+                if let dueText {
+                    Text(dueText)
+                        .font(.caption)
+                        .foregroundStyle(row.isOverdue ? Color.red : Color.secondary)
+                        .lineLimit(1)
+                        // The pills give way first.
+                        .layoutPriority(1)
+                }
+                ForEach(row.item.tags, id: \.self) { tag in
+                    TagPill(tag: tag)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            // A click goes through to the selection behind the row.
+            .allowsHitTesting(false)
+        }
+    }
+
     internal var body: some View {
         let entry = row.entry
         let tint = model.color(of: entry)
@@ -32,13 +55,7 @@ internal struct ReminderRowView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
                     ReminderTitle(row: row, model: model)
-                    if let dueText {
-                        Text(dueText)
-                            .font(.caption)
-                            .foregroundStyle(row.isOverdue ? Color.red : Color.secondary)
-                            // A click goes through to the selection behind the row.
-                            .allowsHitTesting(false)
-                    }
+                    subtitle
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let priority = row.item.priority {

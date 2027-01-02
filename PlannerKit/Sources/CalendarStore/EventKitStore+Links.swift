@@ -16,7 +16,8 @@ extension EventKitStore {
             priority: ReminderPriority(eventKitValue: reminder.priority),
             isCompleted: reminder.isCompleted,
             created: reminder.creationDate,
-            externalID: reminder.calendarItemExternalIdentifier
+            externalID: reminder.calendarItemExternalIdentifier,
+            tags: ReminderTags.tags(in: reminder.notes ?? "")
         )
     }
 

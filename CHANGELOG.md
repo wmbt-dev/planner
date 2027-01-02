@@ -8,6 +8,7 @@ TestFlight notes and the GitHub releases are all read from this file, so a line 
 
 ### New
 
+- Reminder categories: a `#tag` on the last line of a reminder's notes is its category, edited under Tags in the details and shown on the reminder's row. A list can be grouped by category, and Sort into Categories… in the list's menu proposes one for each reminder without.
 - Swipe a reminder in the Reminders view: right to complete it (or to mark it not completed), left to edit or delete it.
 - Show Completed is remembered for each reminder list; Today, Upcoming and Anytime continue to share the existing setting.
 - Rename a reminder in the Reminders view by clicking its title: Return or a click elsewhere saves, Escape cancels.

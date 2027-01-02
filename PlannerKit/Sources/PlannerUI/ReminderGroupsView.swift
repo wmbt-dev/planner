@@ -3,6 +3,9 @@ import SwiftUI
 
 private func title(of heading: ReminderGroup.Heading) -> String {
     switch heading {
+    case .category(let name):
+        name
+
     case .completed:
         "Completed"
 
@@ -20,6 +23,9 @@ private func title(of heading: ReminderGroup.Heading) -> String {
 
     case .today:
         "Today"
+
+    case .uncategorised:
+        "Uncategorised"
 
     case .upcoming:
         "Upcoming"
@@ -39,9 +45,19 @@ internal struct ReminderGroupsView: View {
     /// Written by `RemindersMenu`.
     @AppStorage(ReminderSort.defaultsKey)
     private var sort = ReminderSort.due
+    /// Written by `RemindersMenu`.
+    @AppStorage(ReminderTags.groupedListsKey)
+    private var groupedLists = ""
+
+    private var shownGroups: [ReminderGroup] {
+        if case .list(let listID) = scope, groupedLists.split(separator: "\n").contains(where: { $0 == listID }) {
+            return categoryGroups(sections, listID: listID, sort: sort)
+        }
+        return reminderGroups(sections, scope: scope, sort: sort, today: .now, calendar: .current)
+    }
 
     internal var body: some View {
-        let groups = reminderGroups(sections, scope: scope, sort: sort, today: .now, calendar: .current)
+        let groups = shownGroups
         // With no reminders at all, the view around says so once.
         if groups.isEmpty, !sections.isEmpty {
             WombatEmptyState(.allDone)
@@ -50,8 +66,9 @@ internal struct ReminderGroupsView: View {
                 .containerRelativeFrame(.vertical) { height, _ in height - Self.scrollPadding }
         }
         ForEach(groups) { group in
-            // One group needs no heading, except a day of Upcoming.
-            if groups.count > 1 || scope == .upcoming {
+            // One group needs no heading, except a day of Upcoming and a category.
+            let isCategory = if case .category = group.heading { true } else { false }
+            if groups.count > 1 || scope == .upcoming || isCategory {
                 VStack(alignment: .leading, spacing: Self.rowSpacing) {
                     Text(title(of: group.heading))
                         .fontWeight(.semibold)

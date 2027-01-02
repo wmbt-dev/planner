@@ -4,6 +4,8 @@ import Foundation
 public struct ReminderGroup: Sendable, Hashable, Identifiable {
     /// What the reminders of a group have in common.
     public enum Heading: Sendable, Hashable {
+        /// Open and in this category, see `ReminderItem.category`.
+        case category(String)
         case completed
         /// Due on the day that starts at this moment, later than today.
         case day(Date)
@@ -12,6 +14,8 @@ public struct ReminderGroup: Sendable, Hashable, Identifiable {
         case open
         case overdue
         case today
+        /// Open, with no category, where the others are grouped by theirs.
+        case uncategorised
         /// Due later than today, days not told apart.
         case upcoming
     }
@@ -73,6 +77,24 @@ public func reminderGroups(
         }
     }
     return groups.map { ReminderGroup(heading: $0.heading, rows: $0.rows) }
+}
+
+/// The groups of the list `listID` by category: one for each category of its open reminders, in alphabetical
+/// order, then those without one, then the completed; the empty ones left out. In a group they are in the
+/// order of `sort`.
+public func categoryGroups(_ sections: [ReminderSection], listID: String, sort: ReminderSort) -> [ReminderGroup] {
+    let rows = (sections.first { $0.id == listID }?.rows ?? []).sorted { precedes($0, $1, by: sort) }
+    let open = rows.filter { !$0.item.isCompleted }
+    let names = Set(open.compactMap(\.item.category))
+        .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    let groups = names.map { name in
+        ReminderGroup(heading: .category(name), rows: open.filter { $0.item.category == name })
+    }
+    let rest = [
+        ReminderGroup(heading: .uncategorised, rows: open.filter { $0.item.category == nil }),
+        ReminderGroup(heading: .completed, rows: rows.filter(\.item.isCompleted)),
+    ]
+    return (groups + rest).filter { !$0.rows.isEmpty }
 }
 
 /// Whether `first` comes before `second` by title or by when they were added; what is

@@ -37,6 +37,8 @@ internal struct RemindersPane {
         .compactMapValues { $0 as? Bool } ?? [:]
     /// The list the user is asked to confirm deleting.
     internal var deletingListID: String?
+    /// The list whose reminders are being sorted into categories, see `CategorySheet`.
+    internal var categorisedListID: String?
     /// The list the form changes; `nil` for a new list.
     internal var editedListID: String?
     /// Goes up with every read of the reminders that starts.
